@@ -1,12 +1,19 @@
 package com.henry.comingnear.ui
 
+import android.util.Log
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import android.util.Log
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -15,28 +22,32 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
+import com.henry.comingnear.R
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.domain.GeofenceManager
+import com.henry.comingnear.domain.model.TargetLocation
+import com.henry.comingnear.ui.theme.ComingNearThemeDefaults
+import com.henry.comingnear.ui.theme.MonoMediumTextStyle
 import com.henry.comingnear.util.DistanceUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val DISTANCE_LOG_TAG = "ComingNearDistance"
 
-private fun formatDistance(distanceMeters: Double): String =
+private fun formatDistanceValue(distanceMeters: Double): String =
     if (distanceMeters >= 1_000) {
-        "Current distance: %.2f km".format(distanceMeters / 1_000)
+        "%.2f km".format(distanceMeters / 1_000)
     } else {
-        "Current distance: %.0f m".format(distanceMeters)
+        "%.0f m".format(distanceMeters)
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,233 +112,103 @@ fun HomeScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Coming Near ❤️", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp) },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Coming Near",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
     ) { paddingValues ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
-                            MaterialTheme.colorScheme.background
-                        )
-                    )
-                )
+                .background(MaterialTheme.colorScheme.surface)
         ) {
+            val minViewportHeight = maxHeight
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Tracking Status Display
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (trackingEnabled) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        }
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = minViewportHeight)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "TRẠNG THÁI THEO DÕI",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.outline,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(
-                                        if (trackingEnabled) Color(0xFF4CAF50) else Color(0xFF9E9E9E)
-                                    )
-                            )
-                            Text(
-                                text = if (trackingEnabled) "Đang theo dõi 🟢" else "Đã tắt theo dõi ⚪",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Black,
-                                color = if (trackingEnabled) Color(0xFF2E7D32) else Color(0xFF616161)
-                            )
-                        }
-                    }
-                }
-
-                // Configuration Error warnings
-                if (!isTelegramConfigured || !isLocationConfigured) {
-                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
-                        ),
-                        shape = RoundedCornerShape(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = "Cảnh báo",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    text = "Yêu cầu cấu hình trước khi kích hoạt:",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
-                            if (!isLocationConfigured) {
-                                Text(
-                                    text = "• Chọn vị trí đích trên bản đồ.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
-                            if (!isTelegramConfigured) {
-                                Text(
-                                    text = "• Cài đặt token & chat ID của Bot Telegram.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Target Location info card
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "📍 Vị trí đích giám sát",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
+                        // Romantic Proximity & Tracking Status Hero Card
+                        TrackingStatusHeroCard(
+                            trackingEnabled = trackingEnabled,
+                            targetLocation = targetLocation,
+                            currentDistanceMeters = currentDistanceMeters
                         )
-                        HorizontalDivider()
 
-                        targetLocation?.let { location ->
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = currentDistanceMeters?.let(::formatDistance) ?: "Current distance: waiting for location...",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.tertiary
-                                )
-                                Text(
-                                    text = "Vị trí của bạn gái:",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                                Text(
-                                    text = String.format("Vĩ độ (Lat): %.6f", location.latitude),
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = String.format("Kinh độ (Lng): %.6f", location.longitude),
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Bán kính: ${location.radiusMeters.toInt()} mét",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        } ?: Text(
-                            text = "Chưa có vị trí nào được lưu. Hãy bấm nút phía dưới để chọn vị trí.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        )
-                    }
-                }
-
-                // Switch/Toggle button
-                if (isLocationConfigured && isTelegramConfigured) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Kích hoạt định vị nền",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "Đăng ký geofence với hệ thống",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                        // Configuration Error warnings
+                        if (!isTelegramConfigured || !isLocationConfigured) {
+                            ConfigurationWarningCard(
+                                isLocationConfigured = isLocationConfigured,
+                                isTelegramConfigured = isTelegramConfigured
                             )
                         }
 
-                        if (registrationLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                        } else {
-                            Switch(
-                                checked = trackingEnabled,
+                        // Target Location Info Card
+                        TargetLocationCard(targetLocation = targetLocation)
+
+                        // Background Geofence Toggle Row
+                        if (isLocationConfigured && isTelegramConfigured) {
+                            BackgroundGeofenceToggleCard(
+                                trackingEnabled = trackingEnabled,
+                                registrationLoading = registrationLoading,
                                 onCheckedChange = { enable ->
-                                    registrationLoading = true
                                     errorMessage = null
                                     if (enable) {
                                         onRequestBackgroundLocationPermission {
+                                            registrationLoading = true
                                             coroutineScope.launch {
-                                                val target = targetLocation!!
-                                                val result = geofenceManager.registerGeofence(target)
-                                                result.fold(
-                                                    onSuccess = {
-                                                        appPreferences.setTrackingEnabled(true)
-                                                    },
-                                                    onFailure = { error ->
-                                                        errorMessage = "Lỗi đăng ký Geofence: ${error.message}"
-                                                    }
-                                                )
+                                                val target = targetLocation
+                                                if (target != null) {
+                                                    val result = geofenceManager.registerGeofence(target)
+                                                    result.fold(
+                                                        onSuccess = {
+                                                            appPreferences.setTrackingEnabled(true)
+                                                        },
+                                                        onFailure = { error ->
+                                                            errorMessage = "Lỗi đăng ký Geofence: ${error.message}"
+                                                        }
+                                                    )
+                                                }
                                                 registrationLoading = false
                                             }
                                         }
                                     } else {
+                                        registrationLoading = true
                                         coroutineScope.launch {
                                             val result = geofenceManager.removeGeofence()
                                             result.fold(
@@ -344,57 +225,427 @@ fun HomeScreen(
                                 }
                             )
                         }
+
+                        // Show error message if register fails
+                        errorMessage?.let { error ->
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    // Navigation Action Stack
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 20.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = onNavigateToMap,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isLocationConfigured) "Thay đổi vị trí đích" else "Chọn vị trí đích",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+
+                        FilledTonalButton(
+                            onClick = onNavigateToSettings,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isTelegramConfigured) "Cấu hình Telegram" else "Cài đặt Telegram",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
 
-                // Show error message if register fails
-                errorMessage?.let { error ->
+@Composable
+private fun TrackingStatusHeroCard(
+    trackingEnabled: Boolean,
+    targetLocation: TargetLocation?,
+    currentDistanceMeters: Double?
+) {
+    val extendedColors = ComingNearThemeDefaults.extendedColors
+    val transitionSpec = tween<Color>(durationMillis = 120, easing = FastOutSlowInEasing)
+
+    val pillContainerColor by animateColorAsState(
+        targetValue = if (trackingEnabled) {
+            extendedColors.successContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = transitionSpec,
+        label = "statusPillContainer"
+    )
+    val pillContentColor by animateColorAsState(
+        targetValue = if (trackingEnabled) {
+            extendedColors.onSuccessContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = transitionSpec,
+        label = "statusPillContent"
+    )
+    val dotColor by animateColorAsState(
+        targetValue = if (trackingEnabled) {
+            extendedColors.success
+        } else {
+            MaterialTheme.colorScheme.outline
+        },
+        animationSpec = transitionSpec,
+        label = "statusDotColor"
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.couple_proximity_banner),
+                    contentDescription = "Minh họa kết nối vị trí cặp đôi",
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "TRẠNG THÁI THEO DÕI",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(pillContainerColor)
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(dotColor)
+                    )
                     Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        textAlign = TextAlign.Center
+                        text = if (trackingEnabled) "Đang theo dõi" else "Đã tắt theo dõi",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = pillContentColor
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Navigation Options
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Button(
-                        onClick = onNavigateToMap,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.LocationOn, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isLocationConfigured) "Thay đổi vị trí đích" else "Chọn vị trí đích",
-                            fontWeight = FontWeight.Bold
-                        )
+                    val distanceHeadline = when {
+                        targetLocation == null -> "--"
+                        currentDistanceMeters != null -> formatDistanceValue(currentDistanceMeters)
+                        else -> "--"
+                    }
+                    val distanceSubtitle = when {
+                        targetLocation == null -> "Chưa chọn vị trí đích"
+                        currentDistanceMeters != null -> "Current distance · Vị trí của bạn gái"
+                        else -> "Đang chờ vị trí · Vị trí của bạn gái"
                     }
 
-                    FilledTonalButton(
-                        onClick = onNavigateToSettings,
+                    Text(
+                        text = distanceHeadline,
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = distanceSubtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfigurationWarningCard(
+    isLocationConfigured: Boolean,
+    isTelegramConfigured: Boolean
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.errorContainer
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = "Cảnh báo",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Yêu cầu cấu hình trước khi kích hoạt:",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            if (!isLocationConfigured) {
+                Text(
+                    text = "• Chọn vị trí đích trên bản đồ.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            if (!isTelegramConfigured) {
+                Text(
+                    text = "• Cài đặt token & chat ID của Bot Telegram.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetLocationCard(targetLocation: TargetLocation?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Vị trí đích giám sát",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                targetLocation?.let { location ->
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Settings, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isTelegramConfigured) "Cấu hình Telegram" else "Cài đặt Telegram",
-                            fontWeight = FontWeight.Bold
+                            text = "Bán kính: ${location.radiusMeters.toInt()} mét",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
+            }
+
+            if (targetLocation != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CoordinateTile(
+                        label = "Vĩ độ (Lat)",
+                        value = "%.6f".format(targetLocation.latitude),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CoordinateTile(
+                        label = "Kinh độ (Lng)",
+                        value = "%.6f".format(targetLocation.longitude),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Chưa có vị trí nào được lưu. Hãy bấm nút phía dưới để chọn vị trí.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoordinateTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MonoMediumTextStyle,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun BackgroundGeofenceToggleCard(
+    trackingEnabled: Boolean,
+    registrationLoading: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .toggleable(
+                value = trackingEnabled,
+                enabled = !registrationLoading,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            ),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Kích hoạt định vị nền",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Đăng ký geofence với hệ thống",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (registrationLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Switch(
+                    checked = trackingEnabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        uncheckedBorderColor = Color.Transparent
+                    )
+                )
             }
         }
     }

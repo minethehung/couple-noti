@@ -40,6 +40,7 @@ import com.henry.comingnear.domain.GeofenceManager
 import com.henry.comingnear.ui.HomeScreen
 import com.henry.comingnear.ui.MapPickerScreen
 import com.henry.comingnear.ui.SettingsScreen
+import com.henry.comingnear.ui.theme.ComingNearTheme
 import org.maplibre.android.MapLibre
 
 sealed interface Screen {
@@ -105,11 +106,10 @@ class MainActivity : ComponentActivity() {
         checkAndRequestStartupPermissions()
 
         setContent {
-            // MaterialTheme placeholder to avoid complex theme generation
-            MaterialTheme {
+            ComingNearTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     var currentScreen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var showBackgroundPermissionDialog by remember { mutableStateOf(false) }
