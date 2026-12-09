@@ -152,7 +152,7 @@ class LocationTrackingService : Service() {
             } finally {
                 ServiceCompat.stopForeground(
                     this@LocationTrackingService,
-                    ServiceCompat.STOP_FOREGROUND_REMOVE
+                    ServiceCompat.STOP_FOREGROUND_REMOVE,
                 )
                 stopSelf()
             }
@@ -167,7 +167,7 @@ class LocationTrackingService : Service() {
                 if (!trackingEnabled || target == null) {
                     ServiceCompat.stopForeground(
                         this@LocationTrackingService,
-                        ServiceCompat.STOP_FOREGROUND_REMOVE
+                        ServiceCompat.STOP_FOREGROUND_REMOVE,
                     )
                     stopSelf()
                     return@launch
@@ -191,7 +191,7 @@ class LocationTrackingService : Service() {
 
         val request = LocationRequest.Builder(
             Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            LOCATION_UPDATE_INTERVAL_MS
+            LOCATION_UPDATE_INTERVAL_MS,
         )
             .setMinUpdateIntervalMillis(LOCATION_MIN_UPDATE_INTERVAL_MS)
             .build()
@@ -200,7 +200,7 @@ class LocationTrackingService : Service() {
             fusedLocationClient.requestLocationUpdates(
                 request,
                 locationCallback,
-                Looper.getMainLooper()
+                Looper.getMainLooper(),
             )
             isLocationUpdatesActive = true
             Log.d(TAG, "Started foreground location heartbeat")
@@ -219,11 +219,11 @@ class LocationTrackingService : Service() {
     private fun hasLocationPermission(): Boolean {
         val fine = ContextCompat.checkSelfPermission(
             this,
-            Manifest.permission.ACCESS_FINE_LOCATION
+            Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(
             this,
-            Manifest.permission.ACCESS_COARSE_LOCATION
+            Manifest.permission.ACCESS_COARSE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
         return fine || coarse
     }
@@ -232,7 +232,7 @@ class LocationTrackingService : Service() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_LOW,
         ).apply {
             description = "Giữ tiến trình theo dõi vị trí Geofence hoạt động ổn định trong nền"
             setShowBadge(false)
@@ -249,7 +249,7 @@ class LocationTrackingService : Service() {
             this,
             OPEN_APP_REQUEST_CODE,
             openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val stopIntent = Intent(this, LocationTrackingService::class.java).apply {
@@ -259,7 +259,7 @@ class LocationTrackingService : Service() {
             this,
             STOP_ACTION_REQUEST_CODE,
             stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
         val contentText = if (radiusMeters != null && radiusMeters > 0f) {

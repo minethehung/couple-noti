@@ -98,4 +98,21 @@ class TelegramApiTest {
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is IOException || result.exceptionOrNull()?.cause is IOException)
     }
+
+    @Test
+    fun sendMessage_trimsTokenAndChatId() = runBlocking {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"ok":true,"result":{"message_id":124}}"""),
+        )
+
+        val result = telegramApi.sendMessage("  dummy_token  ", "  12345  ", "Hello")
+
+        assertTrue(result.isSuccess)
+
+        val request = mockWebServer.takeRequest()
+        assertEquals("/botdummy_token/sendMessage", request.path)
+        assertEquals("""{"chat_id":"12345","text":"Hello"}""", request.body.readUtf8())
+    }
 }
