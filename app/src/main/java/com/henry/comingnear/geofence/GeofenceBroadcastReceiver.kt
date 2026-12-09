@@ -9,7 +9,7 @@ import com.google.android.gms.location.GeofencingEvent
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.data.local.IAppPreferences
 import com.henry.comingnear.data.telegram.TelegramApi
-import com.henry.comingnear.data.telegram.TelegramApiImpl
+import com.henry.comingnear.data.telegram.createTelegramApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +22,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         private const val TAG = "GeofenceReceiver"
     }
 
-    private val telegramApi: TelegramApi = TelegramApiImpl()
+    private val telegramApi: TelegramApi = createTelegramApi()
 
     override fun onReceive(context: Context, intent: Intent) {
         val geofencingEvent = GeofencingEvent.fromIntent(intent)

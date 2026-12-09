@@ -80,8 +80,7 @@ dependencies {
     // Local Storage (DataStore Preferences)
     implementation(libs.datastore.preferences)
 
-    // OkHttp & Serialization
-    implementation(libs.okhttp)
+    // Serialization
     implementation(libs.kotlinx.serialization.json)
 
     // Google Play Services location/geofencing and MapLibre map picker
@@ -92,11 +91,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // Local tests: jUnit, coroutines, Mockito, MockWebServer
+    // Local tests: jUnit, coroutines, Mockito, OkHttp + MockWebServer
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.okhttp)
     testImplementation(libs.okhttp.mockwebserver)
 
     // Instrumented tests: jUnit rules and runners
