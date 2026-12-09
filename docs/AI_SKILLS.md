@@ -45,6 +45,11 @@ This project is configured with a token-efficient, cross-agent skill stack compa
 | :--- | :--- |
 | `verify` (`/verify`) | Project-local verification driver required by **`pstack` (`/poteto-mode`)**. Provides `doctor`, `test`, and `build` subcommands (`scripts/verify.sh`) plus user-POV feature maps under `features/`. |
 
+### E. Standard Pull Request Generator — `create-pr` (`.agents/skills/create-pr/`)
+| Skill | Purpose |
+| :--- | :--- |
+| `create-pr` (`/create-pr`) | Inspects branch commits/diff and opens a GitHub PR via `gh pr create` using the team's standard PR template. |
+
 ---
 
 ## 2. Working Effectively with `pstack`
