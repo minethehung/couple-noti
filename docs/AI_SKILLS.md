@@ -1,9 +1,8 @@
 # AI Agent Stack & Skills Guide
 
-This project is configured with a token-efficient, cross-agent skill stack compatible with **Antigravity (`agy`)**, **Claude Code**, **Cursor**, **Codex**, and **Gemini CLI**.
+This project is configured with a token-efficient, cross-agent skill stack compatible with **Antigravity (`agy`)**, **Cursor**, **Codex**, and **Gemini CLI**.
 
-- **Antigravity / Cursor / Codex / Gemini CLI** load skills from `.agents/skills/` and rules from `AGENTS.md`.
-- **Claude Code** loads skills from `.claude/skills/` and rules from `CLAUDE.md` (`@AGENTS.md`).
+- **Skills & Rules**: Loaded from `.agents/skills/` and `AGENTS.md`.
 - **Lockfile**: `skills-lock.json` pins exact Git commits and hashes (`npx skills install` restores them).
 
 ---

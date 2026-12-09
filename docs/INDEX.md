@@ -26,7 +26,6 @@ Single entry point for developers and AI agents working on **Coming Near** (`com
 ```text
 couple-noti/
 ├── AGENTS.md                        # Compact always-on agent rules & pointers (<3 KB)
-├── CLAUDE.md                        # @AGENTS.md include for Claude Code
 ├── README.md                        # End-user & developer overview
 ├── docs/                            # On-demand structured project reference (0 idle tokens)
 │   ├── INDEX.md                     # This directory map
@@ -36,8 +35,7 @@ couple-noti/
 │   └── AI_SKILLS.md                 # AI agent skills & pstack workflow guide
 ├── .agents/                         # Universal / Antigravity / Cursor agent customizations
 │   ├── environment.json             # Cloud environment bootstrap
-│   └── skills/                      # Installed & project-local skills (ponytail, caveman, gradle-run, verify)
-├── .claude/skills/                  # Claude Code project skills mirror (Windows-safe copies)
+│   └── skills/                      # Installed & project-local skills (ponytail, caveman, gradle-run, verify, create-pr)
 ├── skills-lock.json                 # Reproducible lockfile for `npx skills install`
 ├── gradle/libs.versions.toml        # Centralized dependency & plugin versions
 └── app/
