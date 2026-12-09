@@ -24,7 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.henry.comingnear.data.local.AppPreferences
-import com.henry.comingnear.data.telegram.TelegramApiImpl
+import com.henry.comingnear.data.telegram.createTelegramApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -188,7 +188,7 @@ fun SettingsScreen(
                             testLoading = true
                             testResult = null
                             coroutineScope.launch {
-                                val api = TelegramApiImpl()
+                                val api = createTelegramApi()
                                 val res = api.sendMessage(
                                     botToken = token,
                                     chatId = chatId,

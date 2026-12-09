@@ -38,5 +38,15 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+
+        androidMain.dependencies {
+            implementation(libs.okhttp)
+        }
+
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit)
+            implementation(libs.okhttp)
+            implementation(libs.okhttp.mockwebserver)
+        }
     }
 }
