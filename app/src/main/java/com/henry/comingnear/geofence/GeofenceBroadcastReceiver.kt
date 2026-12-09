@@ -6,8 +6,8 @@ import android.content.Intent
 import android.util.Log
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
-import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.data.local.IAppPreferences
+import com.henry.comingnear.data.local.createAppPreferences
 import com.henry.comingnear.data.telegram.TelegramApi
 import com.henry.comingnear.data.telegram.createTelegramApi
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +39,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
             geofenceTransition = geofencingEvent.geofenceTransition,
             hasError = geofencingEvent.hasError(),
             errorCode = geofencingEvent.errorCode,
-            appPreferences = AppPreferences(context),
+            appPreferences = createAppPreferences(context),
             telegramApi = telegramApi,
             scope = scope,
             onComplete = {

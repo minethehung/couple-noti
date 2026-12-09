@@ -26,6 +26,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.henry.comingnear.MainActivity
 import com.henry.comingnear.data.local.AppPreferences
+import com.henry.comingnear.data.local.createAppPreferences
 import com.henry.comingnear.domain.GeofenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +90,7 @@ class LocationTrackingService : Service() {
     override fun onCreate() {
         super.onCreate()
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-        appPreferences = AppPreferences(applicationContext)
+        appPreferences = createAppPreferences(applicationContext)
         geofenceManager = GeofenceManager(applicationContext)
         createNotificationChannel()
     }

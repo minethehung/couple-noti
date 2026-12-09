@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.henry.comingnear.data.local.AppPreferences
+import com.henry.comingnear.data.local.createAppPreferences
 import com.henry.comingnear.domain.GeofenceManager
 import com.henry.comingnear.ui.HomeScreen
 import com.henry.comingnear.ui.MapPickerScreen
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
         // initializer deliberately uses no API key; the picker supplies its own style URL.
         MapLibre.getInstance(applicationContext)
 
-        appPreferences = AppPreferences(applicationContext)
+        appPreferences = createAppPreferences(applicationContext)
         geofenceManager = GeofenceManager(applicationContext)
 
         enableEdgeToEdge()
