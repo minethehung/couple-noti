@@ -62,4 +62,8 @@ The local test suite covers the cooldown boundary rule, Haversine distance calcu
 - `ACCESS_BACKGROUND_LOCATION`: receives geofence transitions while the app is in the background on supported Android versions.
 - `POST_NOTIFICATIONS`: requested on Android 13+ for app notifications.
 - `INTERNET`: MapLibre tile/style downloads and Telegram Bot API requests.
-"# couple-noti" 
+
+## Project Docs & AI Agents
+
+- **[docs/INDEX.md](docs/INDEX.md)**: Full project map, code/symbol index (`CODE_MAP.md`), architecture flow, and build/test guide.
+- **[AGENTS.md](AGENTS.md)** & **[docs/AI_SKILLS.md](docs/AI_SKILLS.md)**: AI agent guidelines and installed skill stack (`ponytail`, `caveman`, `gradle-run`, `verify`, `pstack`).
