@@ -31,3 +31,4 @@ plugins {
 
 rootProject.name = "Coming Near"
 include(":app")
+include(":shared")

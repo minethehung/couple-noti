@@ -117,9 +117,11 @@ fun HomeScreen(
         val target = targetLocation
         if (trackingEnabled && target != null) {
             val hasLocationPermission = ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_FINE_LOCATION
+                context,
+                android.Manifest.permission.ACCESS_FINE_LOCATION,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+                context,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             if (hasLocationPermission) {
                 LocationTrackingService.start(context, target.radiusMeters)
