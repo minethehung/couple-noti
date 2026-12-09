@@ -12,6 +12,10 @@
     <!-- Permission required for posting system notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Permissions required to keep location/geofence tracking alive in a foreground service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -34,6 +38,13 @@
         <receiver
             android:name=".geofence.GeofenceBroadcastReceiver"
             android:exported="true" />
+
+        <!-- Foreground service keeping location/geofence tracking active -->
+        <service
+            android:name=".geofence.LocationTrackingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
     </application>
 

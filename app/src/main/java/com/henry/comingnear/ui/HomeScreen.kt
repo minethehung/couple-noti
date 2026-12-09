@@ -35,6 +35,7 @@ import com.henry.comingnear.R
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.domain.GeofenceManager
 import com.henry.comingnear.domain.model.TargetLocation
+import com.henry.comingnear.geofence.LocationTrackingService
 import com.henry.comingnear.ui.theme.ComingNearThemeDefaults
 import com.henry.comingnear.ui.theme.MonoMediumTextStyle
 import com.henry.comingnear.util.DistanceUtils
@@ -108,6 +109,20 @@ fun HomeScreen(
                 }
             }
             delay(30_000)
+        }
+    }
+
+    LaunchedEffect(trackingEnabled, targetLocation) {
+        val target = targetLocation
+        if (trackingEnabled && target != null) {
+            val hasLocationPermission = ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (hasLocationPermission) {
+                LocationTrackingService.start(context, target.radiusMeters)
+            }
         }
     }
 
@@ -198,6 +213,7 @@ fun HomeScreen(
                                                     result.fold(
                                                         onSuccess = {
                                                             appPreferences.setTrackingEnabled(true)
+                                                            LocationTrackingService.start(context, target.radiusMeters)
                                                         },
                                                         onFailure = { error ->
                                                             errorMessage = "Lỗi đăng ký Geofence: ${error.message}"
@@ -214,6 +230,7 @@ fun HomeScreen(
                                             result.fold(
                                                 onSuccess = {
                                                     appPreferences.setTrackingEnabled(false)
+                                                    LocationTrackingService.stop(context)
                                                 },
                                                 onFailure = { error ->
                                                     errorMessage = "Lỗi gỡ bỏ Geofence: ${error.message}"
