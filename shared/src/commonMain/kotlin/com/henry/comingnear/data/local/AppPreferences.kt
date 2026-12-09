@@ -1,6 +1,5 @@
 package com.henry.comingnear.data.local
 
-import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -9,16 +8,15 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.henry.comingnear.domain.model.TargetLocation
 import com.henry.comingnear.util.CooldownPolicy
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "coming_near_preferences")
-
-class AppPreferences(private val context: Context) : IAppPreferences {
+class AppPreferences(
+    private val dataStore: DataStore<Preferences>,
+    private val nowProvider: () -> Long = ::currentTimeMillis,
+) : IAppPreferences {
 
     companion object {
         private val KEY_TARGET_LATITUDE = doublePreferencesKey("target_latitude")
@@ -36,12 +34,12 @@ class AppPreferences(private val context: Context) : IAppPreferences {
         const val DEFAULT_NOTIFICATION_MESSAGE = "Anh tới gần rồi 👀❤️"
         const val DEFAULT_RADIUS_METERS = 500f
         const val DEFAULT_COOLDOWN_MINUTES = 30L
-        private const val MIN_COOLDOWN_MINUTES = 1L
-        private const val MAX_COOLDOWN_MINUTES = 24 * 60L
+        const val MIN_COOLDOWN_MINUTES = 1L
+        const val MAX_COOLDOWN_MINUTES = 24 * 60L
     }
 
     // Target Location (not part of IAppPreferences — only used by UI)
-    val targetLocationFlow: Flow<TargetLocation?> = context.dataStore.data.map { preferences ->
+    val targetLocationFlow: Flow<TargetLocation?> = dataStore.data.map { preferences ->
         val lat = preferences[KEY_TARGET_LATITUDE]
         val lng = preferences[KEY_TARGET_LONGITUDE]
         val radius = preferences[KEY_RADIUS_METERS] ?: DEFAULT_RADIUS_METERS
@@ -53,7 +51,7 @@ class AppPreferences(private val context: Context) : IAppPreferences {
     }
 
     suspend fun saveTargetLocation(location: TargetLocation) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_TARGET_LATITUDE] = location.latitude
             preferences[KEY_TARGET_LONGITUDE] = location.longitude
             preferences[KEY_RADIUS_METERS] = location.radiusMeters
@@ -63,7 +61,7 @@ class AppPreferences(private val context: Context) : IAppPreferences {
     }
 
     suspend fun clearTargetLocation() {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences.remove(KEY_TARGET_LATITUDE)
             preferences.remove(KEY_TARGET_LONGITUDE)
             preferences.remove(KEY_RADIUS_METERS)
@@ -71,79 +69,88 @@ class AppPreferences(private val context: Context) : IAppPreferences {
     }
 
     // Tracking State
-    override val trackingEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+    override val trackingEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[KEY_TRACKING_ENABLED] ?: false
     }
 
     override suspend fun setTrackingEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_TRACKING_ENABLED] = enabled
         }
     }
 
     // Telegram Configurations
-    override val telegramBotTokenFlow: Flow<String> = context.dataStore.data.map { preferences ->
+    override val telegramBotTokenFlow: Flow<String> = dataStore.data.map { preferences ->
         preferences[KEY_TELEGRAM_BOT_TOKEN] ?: ""
     }
 
     suspend fun saveTelegramBotToken(token: String) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_TELEGRAM_BOT_TOKEN] = token
         }
     }
 
-    override val telegramChatIdFlow: Flow<String> = context.dataStore.data.map { preferences ->
+    override val telegramChatIdFlow: Flow<String> = dataStore.data.map { preferences ->
         preferences[KEY_TELEGRAM_CHAT_ID] ?: ""
     }
 
     suspend fun saveTelegramChatId(chatId: String) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_TELEGRAM_CHAT_ID] = chatId
         }
     }
 
-    override val notificationMessageFlow: Flow<String> = context.dataStore.data.map { preferences ->
+    override val notificationMessageFlow: Flow<String> = dataStore.data.map { preferences ->
         preferences[KEY_NOTIFICATION_MESSAGE] ?: DEFAULT_NOTIFICATION_MESSAGE
     }
 
     suspend fun saveNotificationMessage(message: String) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_NOTIFICATION_MESSAGE] = message
         }
     }
 
     // Last Notification Timestamp & Cooldown
-    override val lastNotificationTimestampFlow: Flow<Long> = context.dataStore.data.map { preferences ->
+    override val lastNotificationTimestampFlow: Flow<Long> = dataStore.data.map { preferences ->
         preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] ?: 0L
     }
 
-    val cooldownMinutesFlow: Flow<Long> = context.dataStore.data.map { preferences ->
-        preferences[KEY_COOLDOWN_MINUTES] ?: DEFAULT_COOLDOWN_MINUTES
+    val cooldownMinutesFlow: Flow<Long> = dataStore.data.map { preferences ->
+        (preferences[KEY_COOLDOWN_MINUTES] ?: DEFAULT_COOLDOWN_MINUTES)
+            .coerceIn(MIN_COOLDOWN_MINUTES, MAX_COOLDOWN_MINUTES)
     }
 
     suspend fun saveCooldownMinutes(minutes: Long) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_COOLDOWN_MINUTES] = minutes.coerceIn(MIN_COOLDOWN_MINUTES, MAX_COOLDOWN_MINUTES)
         }
     }
 
     override suspend fun saveLastNotificationTimestamp(timestamp: Long) {
-        context.dataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] = timestamp
         }
     }
 
     /**
-     * Checks if a notification can be sent based on the configured cooldown.
-     * If yes, saves the current timestamp and returns true.
+     * Atomically checks if a notification can be sent based on the configured cooldown.
+     * If yes, stamps [now] and returns true inside a single DataStore transaction.
      */
     override suspend fun checkAndApplyCooldown(now: Long): Boolean {
-        val lastTimestamp = lastNotificationTimestampFlow.first()
-        val cooldownMillis = cooldownMinutesFlow.first() * 60 * 1000L
-        if (CooldownPolicy.canSend(lastTimestamp, now, cooldownMillis)) {
-            saveLastNotificationTimestamp(now)
-            return true
+        var allowed = false
+        dataStore.edit { preferences ->
+            allowed = false
+            val lastTimestamp = preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] ?: 0L
+            val cooldownMinutes = (preferences[KEY_COOLDOWN_MINUTES] ?: DEFAULT_COOLDOWN_MINUTES)
+                .coerceIn(MIN_COOLDOWN_MINUTES, MAX_COOLDOWN_MINUTES)
+            val cooldownMillis = cooldownMinutes * 60 * 1000L
+            if (CooldownPolicy.canSend(lastTimestamp, now, cooldownMillis)) {
+                preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] = now
+                allowed = true
+            }
         }
-        return false
+        return allowed
     }
+
+    suspend fun checkAndApplyCooldown(): Boolean = checkAndApplyCooldown(nowProvider())
 }
