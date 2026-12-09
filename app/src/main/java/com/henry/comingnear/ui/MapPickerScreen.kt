@@ -58,8 +58,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import kotlin.math.cos
 import kotlin.math.pow
@@ -69,7 +69,7 @@ import kotlin.math.pow
 fun MapPickerScreen(
     appPreferences: AppPreferences,
     onLocationSaved: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -104,9 +104,9 @@ fun MapPickerScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             )
-        }
+        },
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues)) {
             AndroidView(
@@ -128,7 +128,7 @@ fun MapPickerScreen(
                             }
                         }
                     }
-                }
+                },
             )
 
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -155,13 +155,13 @@ fun MapPickerScreen(
                 drawCircle(
                     color = circleColor.copy(alpha = 0.2f),
                     radius = radiusPx,
-                    center = center
+                    center = center,
                 )
                 drawCircle(
                     color = circleColor,
                     radius = radiusPx,
                     center = center,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
                 )
             }
 
@@ -169,16 +169,18 @@ fun MapPickerScreen(
                 imageVector = Icons.Default.LocationOn,
                 contentDescription = "Selected map center",
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.align(Alignment.Center).offset(y = (-20).dp).size(40.dp)
+                modifier = Modifier.align(Alignment.Center).offset(y = (-20).dp).size(40.dp),
             )
 
             FilledTonalIconButton(
                 onClick = {
                     val fineGranted = ContextCompat.checkSelfPermission(
-                        context, android.Manifest.permission.ACCESS_FINE_LOCATION
+                        context,
+                        android.Manifest.permission.ACCESS_FINE_LOCATION,
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     val coarseGranted = ContextCompat.checkSelfPermission(
-                        context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        context,
+                        android.Manifest.permission.ACCESS_COARSE_LOCATION,
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     if (fineGranted || coarseGranted) {
                         LocationServices.getFusedLocationProviderClient(context).lastLocation
@@ -186,13 +188,14 @@ fun MapPickerScreen(
                                 location ?: return@addOnSuccessListener
                                 map?.animateCamera(
                                     org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
-                                        LatLng(location.latitude, location.longitude), 15.0
-                                    )
+                                        LatLng(location.latitude, location.longitude),
+                                        15.0,
+                                    ),
                                 )
                             }
                     }
                 },
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
             ) {
                 Icon(Icons.Default.MyLocation, contentDescription = "Center on my location")
             }
@@ -204,11 +207,11 @@ fun MapPickerScreen(
                     .imePadding()
                     .padding(16.dp),
                 shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text("Latitude: %.6f".format(selectedCenter.latitude), fontWeight = FontWeight.Bold)
                     Text("Longitude: %.6f".format(selectedCenter.longitude), fontWeight = FontWeight.Bold)
@@ -233,9 +236,9 @@ fun MapPickerScreen(
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done
+                            imeAction = ImeAction.Done,
                         ),
-                        singleLine = true
+                        singleLine = true,
                     )
 
                     Button(
@@ -244,14 +247,14 @@ fun MapPickerScreen(
                             if (validRadius <= 0f) return@Button
                             scope.launch {
                                 appPreferences.saveTargetLocation(
-                                    TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius)
+                                    TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius),
                                 )
                                 onLocationSaved()
                             }
                         },
                         enabled = isRadiusValid,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
                     ) { Text("Choose this location", fontWeight = FontWeight.Bold) }
                 }
             }

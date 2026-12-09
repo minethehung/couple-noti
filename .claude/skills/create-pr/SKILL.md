@@ -16,6 +16,7 @@ Create a GitHub Pull Request on `main` (or the specified base branch) using `gh 
    git diff --stat origin/main...HEAD
    ```
    - If there are uncommitted changes, ask before committing/pushing (Commit Gate).
+   - Ensure Spotless passes before pushing (`bash .agents/skills/verify/scripts/verify.sh format-check`).
    - Ensure the current branch is pushed (`git push -u origin <branch>`) before running `gh pr create`.
 
 2. **Check reviewers / coworkers (if requested to tag someone)**:

@@ -119,13 +119,39 @@ case "$cmd" in
     fi
     ;;
 
+  format)
+    ensure_jdk17_if_available
+    chmod +x ./gradlew 2>/dev/null || true
+    log_file="$LOG_DIR/format.log"
+    if ./gradlew spotlessApply --console=plain -q >"$log_file" 2>&1; then
+      echo "GRADLE: spotlessApply SUCCEEDED"
+    else
+      echo "GRADLE: spotlessApply FAILED (showing last 50 lines of $log_file):"
+      tail -n 50 "$log_file"
+      exit 1
+    fi
+    ;;
+
+  format-check)
+    ensure_jdk17_if_available
+    chmod +x ./gradlew 2>/dev/null || true
+    log_file="$LOG_DIR/format-check.log"
+    if ./gradlew spotlessCheck --console=plain -q >"$log_file" 2>&1; then
+      echo "GRADLE: spotlessCheck SUCCEEDED"
+    else
+      echo "GRADLE: spotlessCheck FAILED (showing last 50 lines of $log_file):"
+      tail -n 50 "$log_file"
+      exit 1
+    fi
+    ;;
+
   clean-logs)
     rm -rf "$LOG_DIR"
     echo "Cleaned temporary logs at $LOG_DIR (proof XML/APK artifacts preserved)."
     ;;
 
   *)
-    echo "Usage: bash .agents/skills/verify/scripts/verify.sh {doctor|test [ClassFilter]|build|clean-logs}"
+    echo "Usage: bash .agents/skills/verify/scripts/verify.sh {doctor|format|format-check|test [ClassFilter]|build|clean-logs}"
     exit 1
     ;;
 esac

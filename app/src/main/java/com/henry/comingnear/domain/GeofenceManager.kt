@@ -49,7 +49,7 @@ class GeofenceManager(private val context: Context) {
                 .setCircularRegion(
                     location.latitude,
                     location.longitude,
-                    location.radiusMeters
+                    location.radiusMeters,
                 )
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)

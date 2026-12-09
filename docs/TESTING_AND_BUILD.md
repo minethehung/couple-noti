@@ -21,6 +21,10 @@ bash .agents/skills/verify/scripts/verify.sh test CooldownPolicyTest
 
 # 4. Assemble debug APK and verify artifact output
 bash .agents/skills/verify/scripts/verify.sh build
+
+# 5. Format Kotlin & Gradle KTS files (Spotless) — required before pushing
+bash .agents/skills/verify/scripts/verify.sh format
+bash .agents/skills/verify/scripts/verify.sh format-check
 ```
 
 Alternatively, use the `gradle-run` skill (`python3 .agents/skills/gradle-run/scripts/gradle_run.py ...`) when diagnosing complex Gradle build failures.
@@ -30,6 +34,8 @@ Alternatively, use the `gradle-run` skill (`python3 .agents/skills/gradle-run/sc
 ### Linux / macOS
 
 ```bash
+./gradlew spotlessApply --console=plain
+./gradlew spotlessCheck --console=plain
 ./gradlew testDebugUnitTest --console=plain
 ./gradlew assembleDebug --console=plain
 ```

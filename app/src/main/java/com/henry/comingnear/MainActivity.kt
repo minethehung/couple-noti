@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
     // Launchers for requesting permissions
     private val requestForegroundPermissionsLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { permissions ->
         val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
         val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val requestBackgroundLocationLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
         if (isGranted) {
             Toast.makeText(this, "Đã cấp quyền định vị chạy nền", Toast.LENGTH_SHORT).show()
@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val requestNotificationLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
         if (!isGranted) {
             Toast.makeText(this, "Hãy bật thông báo để nhận các cảnh báo từ ứng dụng.", Toast.LENGTH_SHORT).show()
@@ -96,12 +96,12 @@ class MainActivity : ComponentActivity() {
         // MapLibre must be initialized before a MapView is created. The no-argument
         // initializer deliberately uses no API key; the picker supplies its own style URL.
         MapLibre.getInstance(applicationContext)
-        
+
         appPreferences = AppPreferences(applicationContext)
         geofenceManager = GeofenceManager(applicationContext)
 
         enableEdgeToEdge()
-        
+
         // Request foreground location and notifications automatically at startup if not granted
         checkAndRequestStartupPermissions()
 
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
             ComingNearTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
                     var currentScreen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var showBackgroundPermissionDialog by remember { mutableStateOf(false) }
@@ -129,9 +129,10 @@ class MainActivity : ComponentActivity() {
                                             onBackgroundPermissionGrantedCallback = callback
                                             showBackgroundPermissionDialog = true
                                         }
-                                    }
+                                    },
                                 )
                             }
+
                             Screen.MapPicker -> {
                                 MapPickerScreen(
                                     appPreferences = appPreferences,
@@ -139,13 +140,14 @@ class MainActivity : ComponentActivity() {
                                         Toast.makeText(this@MainActivity, "Vị trí đã được lưu", Toast.LENGTH_SHORT).show()
                                         currentScreen = Screen.Home
                                     },
-                                    onBackClick = { currentScreen = Screen.Home }
+                                    onBackClick = { currentScreen = Screen.Home },
                                 )
                             }
+
                             Screen.Settings -> {
                                 SettingsScreen(
                                     appPreferences = appPreferences,
-                                    onBackClick = { currentScreen = Screen.Home }
+                                    onBackClick = { currentScreen = Screen.Home },
                                 )
                             }
                         }
@@ -153,26 +155,26 @@ class MainActivity : ComponentActivity() {
                         // Background Location Explanation Dialog
                         if (showBackgroundPermissionDialog) {
                             AlertDialog(
-                                onDismissRequest = { 
+                                onDismissRequest = {
                                     showBackgroundPermissionDialog = false
                                     onBackgroundPermissionGrantedCallback = null
                                 },
-                                title = { 
+                                title = {
                                     Text(
                                         text = "Yêu cầu quyền Định vị chạy nền",
-                                        fontWeight = FontWeight.Bold
-                                    ) 
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 },
                                 text = {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
                                             text = "Để ứng dụng 'Coming Near' phát hiện bạn đi vào vùng bán kính mà không cần mở ứng dụng, hệ thống Android yêu cầu bạn cấp quyền truy cập định vị 'Luôn cho phép' (Allow all the time).",
-                                            fontSize = 14.sp
+                                            fontSize = 14.sp,
                                         )
                                         Text(
                                             text = "Chúng tôi hoàn toàn không gửi dữ liệu định vị đi bất kỳ máy chủ nào. Vị trí chỉ được so sánh cục bộ để gửi tin nhắn Telegram trực tiếp từ điện thoại.",
                                             fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.outline
+                                            color = MaterialTheme.colorScheme.outline,
                                         )
                                     }
                                 },
@@ -181,7 +183,7 @@ class MainActivity : ComponentActivity() {
                                         onClick = {
                                             showBackgroundPermissionDialog = false
                                             triggerBackgroundLocationRequest()
-                                        }
+                                        },
                                     ) {
                                         Text("Tiếp tục")
                                     }
@@ -191,11 +193,11 @@ class MainActivity : ComponentActivity() {
                                         onClick = {
                                             showBackgroundPermissionDialog = false
                                             onBackgroundPermissionGrantedCallback = null
-                                        }
+                                        },
                                     ) {
                                         Text("Hủy bỏ")
                                     }
-                                }
+                                },
                             )
                         }
                     }
@@ -210,8 +212,8 @@ class MainActivity : ComponentActivity() {
             requestForegroundPermissionsLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
             )
         }
 
@@ -223,15 +225,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun hasBackgroundLocationPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_BACKGROUND_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+    private fun hasBackgroundLocationPermission(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
     }
 
     private fun triggerBackgroundLocationRequest() {
@@ -239,8 +239,8 @@ class MainActivity : ComponentActivity() {
             // Check if foreground is granted first, because Android Q+ requires foreground permission to be granted
             // before or alongside requesting background location.
             val hasForeground = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
             if (hasForeground) {
                 requestBackgroundLocationLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             } else {

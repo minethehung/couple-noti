@@ -43,5 +43,6 @@ Do **not** scan the whole tree or read entire large UI files cold. Jump directly
 - **Kotlin/Android Bug Classes**: Watch for swallowed `CancellationException`, TOCTOU across `suspend`/DataStore transactions, `MapView`/listener lifecycle leaks, and null-safety at Android intent boundaries.
 - **Call-Graph Reachability**: After wiring a new screen, receiver, or helper, verify callers or `AndroidManifest.xml` registration—zero callers means not wired.
 - **Proportional TDD**: Use failing-test-first for pure JVM logic (`util/`, `data/`, `geofence/`); for Compose UI (`ui/`) and `GeofenceManager`, verify with `bash .agents/skills/verify/scripts/verify.sh build`.
+- **Spotless Gate**: Run `bash .agents/skills/verify/scripts/verify.sh format` (`./gradlew spotlessApply`) and ensure `./gradlew spotlessCheck` passes before pushing code.
 - **Gap-Round**: Before declaring done, explicitly list what was *not* verified (e.g., physical device GPS, live Telegram network call, or `assembleDebug` if only unit tests ran).
 
