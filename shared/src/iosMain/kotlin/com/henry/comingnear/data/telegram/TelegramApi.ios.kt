@@ -29,16 +29,19 @@ private class IosTelegramApi(
         chatId: String,
         message: String,
     ): Result<Unit> {
-        validateTelegramInputs(botToken, chatId)?.let { error ->
+        val trimmedToken = botToken.trim()
+        val trimmedChatId = chatId.trim()
+        validateTelegramInputs(trimmedToken, trimmedChatId)?.let { error ->
             return Result.failure(error)
         }
 
-        val urlString = "$baseUrl/bot$botToken/sendMessage"
+        val urlString = "$baseUrl/bot$trimmedToken/sendMessage"
         val nsUrl = NSURL.URLWithString(urlString)
             ?: return Result.failure(IllegalArgumentException("Invalid Telegram URL"))
 
-        val jsonPayload = TelegramJson.encodeSendMessageRequest(chatId = chatId, message = message)
-        val bodyData: NSData? = NSString.create(string = jsonPayload).dataUsingEncoding(NSUTF8StringEncoding)
+        val jsonPayload = TelegramJson.encodeSendMessageRequest(chatId = trimmedChatId, message = message)
+        val bodyData: NSData = NSString.create(string = jsonPayload).dataUsingEncoding(NSUTF8StringEncoding)
+            ?: return Result.failure(IllegalStateException("Failed to encode UTF-8 payload"))
 
         val request = NSMutableURLRequest(uRL = nsUrl).apply {
             setHTTPMethod("POST")
