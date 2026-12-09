@@ -35,3 +35,13 @@ Do **not** scan the whole tree or read entire large UI files cold. Jump directly
 - **Android 12+ Geofence PendingIntent**: `GeofenceManager` **must** keep `PendingIntent.FLAG_MUTABLE` on API 31+ (`LocationServices` mutates the broadcast intent with transition data).
 - **Cooldown Reset on New Target**: Updating target coordinates/radius in `AppPreferences.saveTargetLocation` **must** reset `last_notification_timestamp` so a newly saved zone can trigger immediately.
 - **Broadcast Lifetimes**: `GeofenceBroadcastReceiver.onReceive` uses `goAsync()` and **must** invoke `pendingResult.finish()` in `onComplete` on every exit path.
+
+## 4. Safety & Verification Gates
+
+- **Commit Gate**: Never `git commit`, `push`, or `tag` without explicit user approval.
+- **Circuit Breaker**: After 3 consecutive failed fix/build attempts with zero progress, stop retrying and report root cause + blocker.
+- **Kotlin/Android Bug Classes**: Watch for swallowed `CancellationException`, TOCTOU across `suspend`/DataStore transactions, `MapView`/listener lifecycle leaks, and null-safety at Android intent boundaries.
+- **Call-Graph Reachability**: After wiring a new screen, receiver, or helper, verify callers or `AndroidManifest.xml` registration—zero callers means not wired.
+- **Proportional TDD**: Use failing-test-first for pure JVM logic (`util/`, `data/`, `geofence/`); for Compose UI (`ui/`) and `GeofenceManager`, verify with `bash .agents/skills/verify/scripts/verify.sh build`.
+- **Gap-Round**: Before declaring done, explicitly list what was *not* verified (e.g., physical device GPS, live Telegram network call, or `assembleDebug` if only unit tests ran).
+
