@@ -49,6 +49,11 @@ This project is configured with a token-efficient, cross-agent skill stack compa
 | :--- | :--- |
 | `create-pr` (`/create-pr`) | Inspects branch commits/diff and opens a GitHub PR via `gh pr create` using the team's standard PR template. |
 
+### F. Agent-Ready Issue Writer — `agent-ready-issue` (`.agents/skills/agent-ready-issue/`)
+| Skill | Purpose |
+| :--- | :--- |
+| `agent-ready-issue` | Turns a rough request into a scoped, self-contained GitHub/Jira issue with verifiable acceptance criteria and a required restatement gate before creation. |
+
 ---
 
 ## 2. Working Effectively with `pstack`
