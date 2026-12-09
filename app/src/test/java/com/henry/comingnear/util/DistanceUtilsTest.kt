@@ -9,7 +9,7 @@ class DistanceUtilsTest {
     fun calculateDistance_sameCoordinates_returnsZero() {
         val lat = 10.762622
         val lng = 106.660172
-        
+
         val distance = DistanceUtils.calculateDistance(lat, lng, lat, lng)
         assertEquals(0.0, distance, 0.001)
     }
@@ -22,9 +22,9 @@ class DistanceUtilsTest {
         val lng1 = 106.701
         val lat2 = 10.781
         val lng2 = 106.683
-        
+
         val distance = DistanceUtils.calculateDistance(lat1, lng1, lat2, lng2)
-        
+
         // Assert distance is within 50 meters tolerance
         assertEquals(2040.0, distance, 50.0)
     }

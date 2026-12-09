@@ -44,12 +44,11 @@ import kotlinx.coroutines.launch
 
 private const val DISTANCE_LOG_TAG = "ComingNearDistance"
 
-private fun formatDistanceValue(distanceMeters: Double): String =
-    if (distanceMeters >= 1_000) {
-        "%.2f km".format(distanceMeters / 1_000)
-    } else {
-        "%.0f m".format(distanceMeters)
-    }
+private fun formatDistanceValue(distanceMeters: Double): String = if (distanceMeters >= 1_000) {
+    "%.2f km".format(distanceMeters / 1_000)
+} else {
+    "%.0f m".format(distanceMeters)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +57,7 @@ fun HomeScreen(
     geofenceManager: GeofenceManager,
     onNavigateToMap: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onRequestBackgroundLocationPermission: (onPermissionGranted: () -> Unit) -> Unit
+    onRequestBackgroundLocationPermission: (onPermissionGranted: () -> Unit) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -79,9 +78,11 @@ fun HomeScreen(
         currentDistanceMeters = null
         val target = targetLocation ?: return@LaunchedEffect
         val hasLocationPermission = ContextCompat.checkSelfPermission(
-            context, android.Manifest.permission.ACCESS_FINE_LOCATION
+            context,
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-            context, android.Manifest.permission.ACCESS_COARSE_LOCATION
+            context,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!hasLocationPermission) return@LaunchedEffect
 
@@ -93,7 +94,7 @@ fun HomeScreen(
                         currentLocation.latitude,
                         currentLocation.longitude,
                         target.latitude,
-                        target.longitude
+                        target.longitude,
                     ).also { distance ->
                         Log.d(
                             DISTANCE_LOG_TAG,
@@ -102,8 +103,8 @@ fun HomeScreen(
                                 currentLocation.longitude,
                                 target.latitude,
                                 target.longitude,
-                                distance
-                            )
+                                distance,
+                            ),
                         )
                     }
                 }
@@ -133,63 +134,63 @@ fun HomeScreen(
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             text = "Coming Near",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Icon(
                             imageVector = Icons.Filled.Favorite,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
             )
-        }
+        },
     ) { paddingValues ->
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surface),
         ) {
             val minViewportHeight = maxHeight
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = minViewportHeight)
                         .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         // Romantic Proximity & Tracking Status Hero Card
                         TrackingStatusHeroCard(
                             trackingEnabled = trackingEnabled,
                             targetLocation = targetLocation,
-                            currentDistanceMeters = currentDistanceMeters
+                            currentDistanceMeters = currentDistanceMeters,
                         )
 
                         // Configuration Error warnings
                         if (!isTelegramConfigured || !isLocationConfigured) {
                             ConfigurationWarningCard(
                                 isLocationConfigured = isLocationConfigured,
-                                isTelegramConfigured = isTelegramConfigured
+                                isTelegramConfigured = isTelegramConfigured,
                             )
                         }
 
@@ -217,7 +218,7 @@ fun HomeScreen(
                                                         },
                                                         onFailure = { error ->
                                                             errorMessage = "Lỗi đăng ký Geofence: ${error.message}"
-                                                        }
+                                                        },
                                                     )
                                                 }
                                                 registrationLoading = false
@@ -234,12 +235,12 @@ fun HomeScreen(
                                                 },
                                                 onFailure = { error ->
                                                     errorMessage = "Lỗi gỡ bỏ Geofence: ${error.message}"
-                                                }
+                                                },
                                             )
                                             registrationLoading = false
                                         }
                                     }
-                                }
+                                },
                             )
                         }
 
@@ -252,7 +253,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 8.dp),
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -262,7 +263,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 20.dp, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Button(
                             onClick = onNavigateToMap,
@@ -271,18 +272,18 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.LocationOn,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (isLocationConfigured) "Thay đổi vị trí đích" else "Chọn vị trí đích",
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
 
@@ -293,18 +294,18 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Settings,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (isTelegramConfigured) "Cấu hình Telegram" else "Cài đặt Telegram",
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
@@ -318,7 +319,7 @@ fun HomeScreen(
 private fun TrackingStatusHeroCard(
     trackingEnabled: Boolean,
     targetLocation: TargetLocation?,
-    currentDistanceMeters: Double?
+    currentDistanceMeters: Double?,
 ) {
     val extendedColors = ComingNearThemeDefaults.extendedColors
     val transitionSpec = tween<Color>(durationMillis = 120, easing = FastOutSlowInEasing)
@@ -330,7 +331,7 @@ private fun TrackingStatusHeroCard(
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
         animationSpec = transitionSpec,
-        label = "statusPillContainer"
+        label = "statusPillContainer",
     )
     val pillContentColor by animateColorAsState(
         targetValue = if (trackingEnabled) {
@@ -339,7 +340,7 @@ private fun TrackingStatusHeroCard(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = transitionSpec,
-        label = "statusPillContent"
+        label = "statusPillContent",
     )
     val dotColor by animateColorAsState(
         targetValue = if (trackingEnabled) {
@@ -348,27 +349,27 @@ private fun TrackingStatusHeroCard(
             MaterialTheme.colorScheme.outline
         },
         animationSpec = transitionSpec,
-        label = "statusDotColor"
+        label = "statusDotColor",
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(112.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.couple_proximity_banner),
                     contentDescription = "Minh họa kết nối vị trí cặp đôi",
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
@@ -377,12 +378,12 @@ private fun TrackingStatusHeroCard(
                     .fillMaxWidth()
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = "TRẠNG THÁI THEO DÕI",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Row(
@@ -391,25 +392,25 @@ private fun TrackingStatusHeroCard(
                         .background(pillContainerColor)
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(dotColor)
+                            .background(dotColor),
                     )
                     Text(
                         text = if (trackingEnabled) "Đang theo dõi" else "Đã tắt theo dõi",
                         style = MaterialTheme.typography.labelLarge,
-                        color = pillContentColor
+                        color = pillContentColor,
                     )
                 }
 
                 Column(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     val distanceHeadline = when {
                         targetLocation == null -> "--"
@@ -425,13 +426,13 @@ private fun TrackingStatusHeroCard(
                     Text(
                         text = distanceHeadline,
                         style = MaterialTheme.typography.displayMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = distanceSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -442,45 +443,45 @@ private fun TrackingStatusHeroCard(
 @Composable
 private fun ConfigurationWarningCard(
     isLocationConfigured: Boolean,
-    isTelegramConfigured: Boolean
+    isTelegramConfigured: Boolean,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.errorContainer
+        color = MaterialTheme.colorScheme.errorContainer,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = "Cảnh báo",
                     tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = "Yêu cầu cấu hình trước khi kích hoạt:",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
             if (!isLocationConfigured) {
                 Text(
                     text = "• Chọn vị trí đích trên bản đồ.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
             if (!isTelegramConfigured) {
                 Text(
                     text = "• Cài đặt token & chat ID của Bot Telegram.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
         }
@@ -493,32 +494,32 @@ private fun TargetLocationCard(targetLocation: TargetLocation?) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp
+        shadowElevation = 2.dp,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = "Vị trí đích giám sát",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -527,14 +528,14 @@ private fun TargetLocationCard(targetLocation: TargetLocation?) {
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
                             text = "Bán kính: ${location.radiusMeters.toInt()} mét",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFeatureSettings = "tnum"
+                                fontFeatureSettings = "tnum",
                             ),
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -543,17 +544,17 @@ private fun TargetLocationCard(targetLocation: TargetLocation?) {
             if (targetLocation != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CoordinateTile(
                         label = "Vĩ độ (Lat)",
                         value = "%.6f".format(targetLocation.latitude),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     CoordinateTile(
                         label = "Kinh độ (Lng)",
                         value = "%.6f".format(targetLocation.longitude),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
             } else {
@@ -563,13 +564,13 @@ private fun TargetLocationCard(targetLocation: TargetLocation?) {
                         .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .padding(16.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "Chưa có vị trí nào được lưu. Hãy bấm nút phía dưới để chọn vị trí.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -581,24 +582,24 @@ private fun TargetLocationCard(targetLocation: TargetLocation?) {
 private fun CoordinateTile(
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
             style = MonoMediumTextStyle,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -607,7 +608,7 @@ private fun CoordinateTile(
 private fun BackgroundGeofenceToggleCard(
     trackingEnabled: Boolean,
     registrationLoading: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -617,31 +618,31 @@ private fun BackgroundGeofenceToggleCard(
                 value = trackingEnabled,
                 enabled = !registrationLoading,
                 role = Role.Switch,
-                onValueChange = onCheckedChange
+                onValueChange = onCheckedChange,
             ),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = "Kích hoạt định vị nền",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "Đăng ký geofence với hệ thống",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -649,7 +650,7 @@ private fun BackgroundGeofenceToggleCard(
                 CircularProgressIndicator(
                     modifier = Modifier.size(28.dp),
                     strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 Switch(
@@ -660,8 +661,8 @@ private fun BackgroundGeofenceToggleCard(
                         checkedTrackColor = MaterialTheme.colorScheme.primary,
                         uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                         uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        uncheckedBorderColor = Color.Transparent
-                    )
+                        uncheckedBorderColor = Color.Transparent,
+                    ),
                 )
             }
         }

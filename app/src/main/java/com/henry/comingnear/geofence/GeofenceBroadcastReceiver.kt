@@ -44,7 +44,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
             scope = scope,
             onComplete = {
                 pendingResult.finish()
-            }
+            },
         )
     }
 
@@ -60,7 +60,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         appPreferences: IAppPreferences,
         telegramApi: TelegramApi,
         scope: CoroutineScope,
-        onComplete: () -> Unit
+        onComplete: () -> Unit,
     ) {
         if (hasError) {
             Log.e(TAG, "GeofencingEvent error code: $errorCode")
@@ -70,7 +70,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
 
         if (geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) {
             Log.d(TAG, "Geofence transition ENTER detected!")
-            
+
             scope.launch {
                 try {
                     val trackingEnabled = appPreferences.trackingEnabledFlow.first()
@@ -101,7 +101,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                     val result = telegramApi.sendMessage(
                         botToken = token,
                         chatId = chatId,
-                        message = message
+                        message = message,
                     )
 
                     result.fold(
@@ -110,7 +110,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         },
                         onFailure = { e ->
                             Log.e(TAG, "Failed to send Telegram notification: ${e.message}")
-                        }
+                        },
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "Error handling geofence transition: ${e.message}", e)

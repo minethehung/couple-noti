@@ -13,7 +13,7 @@ interface TelegramApi {
     suspend fun sendMessage(
         botToken: String,
         chatId: String,
-        message: String
+        message: String,
     ): Result<Unit>
 }
 
@@ -23,13 +23,13 @@ class TelegramApiImpl(
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
         .build(),
-    private val baseUrl: String = "https://api.telegram.org"
+    private val baseUrl: String = "https://api.telegram.org",
 ) : TelegramApi {
 
     override suspend fun sendMessage(
         botToken: String,
         chatId: String,
-        message: String
+        message: String,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         if (botToken.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Bot token is empty"))
@@ -39,7 +39,7 @@ class TelegramApiImpl(
         }
 
         val url = "$baseUrl/bot$botToken/sendMessage"
-        
+
         // Construct JSON body
         // Format: {"chat_id":"CHAT_ID","text":"MESSAGE"}
         // Note: Using simple string formatting to avoid heavy serialization overhead for simple request
@@ -72,13 +72,11 @@ class TelegramApiImpl(
         }
     }
 
-    private fun escapeJsonString(input: String): String {
-        return input.replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
-    }
+    private fun escapeJsonString(input: String): String = input.replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
 
     private fun extractErrorMessage(jsonResponse: String): String? {
         // Simple regex extraction to avoid org.json (Android-only) dependency in JVM unit tests.

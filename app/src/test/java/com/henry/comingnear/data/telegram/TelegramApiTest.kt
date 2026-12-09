@@ -21,17 +21,17 @@ class TelegramApiTest {
     fun setUp() {
         mockWebServer = MockWebServer()
         mockWebServer.start()
-        
+
         val testClient = OkHttpClient.Builder()
             .connectTimeout(1, TimeUnit.SECONDS)
             .readTimeout(1, TimeUnit.SECONDS)
             .writeTimeout(1, TimeUnit.SECONDS)
             .build()
-            
+
         // Point the base URL directly to mockWebServer local port
         telegramApi = TelegramApiImpl(
             client = testClient,
-            baseUrl = mockWebServer.url("").toString().removeSuffix("/")
+            baseUrl = mockWebServer.url("").toString().removeSuffix("/"),
         )
     }
 
@@ -45,13 +45,13 @@ class TelegramApiTest {
         mockWebServer.enqueue(
             MockResponse()
                 .setResponseCode(200)
-                .setBody("""{"ok":true,"result":{"message_id":123}}""")
+                .setBody("""{"ok":true,"result":{"message_id":123}}"""),
         )
 
         val result = telegramApi.sendMessage("dummy_token", "12345", "Hello")
-        
+
         assertTrue(result.isSuccess)
-        
+
         val request = mockWebServer.takeRequest()
         assertEquals("/botdummy_token/sendMessage", request.path)
         assertEquals("POST", request.method)
@@ -63,11 +63,11 @@ class TelegramApiTest {
         mockWebServer.enqueue(
             MockResponse()
                 .setResponseCode(400)
-                .setBody("""{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}""")
+                .setBody("""{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}"""),
         )
 
         val result = telegramApi.sendMessage("dummy_token", "invalid_chat", "Hello")
-        
+
         assertTrue(result.isFailure)
         assertEquals("Bad Request: chat not found", result.exceptionOrNull()?.message)
     }
@@ -77,11 +77,11 @@ class TelegramApiTest {
         mockWebServer.enqueue(
             MockResponse()
                 .setResponseCode(500)
-                .setBody("Internal Server Error")
+                .setBody("Internal Server Error"),
         )
 
         val result = telegramApi.sendMessage("dummy_token", "12345", "Hello")
-        
+
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("500") == true)
     }
@@ -90,11 +90,11 @@ class TelegramApiTest {
     fun sendMessage_networkTimeout_returnsFailureResult() = runBlocking {
         mockWebServer.enqueue(
             MockResponse()
-                .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE)
+                .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE),
         )
 
         val result = telegramApi.sendMessage("dummy_token", "12345", "Hello")
-        
+
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is IOException || result.exceptionOrNull()?.cause is IOException)
     }

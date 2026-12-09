@@ -22,7 +22,9 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class GeofenceBroadcastReceiverTest {
     @Mock private lateinit var context: Context
+
     @Mock private lateinit var preferences: IAppPreferences
+
     @Mock private lateinit var telegramApi: TelegramApi
 
     private lateinit var receiver: GeofenceBroadcastReceiver

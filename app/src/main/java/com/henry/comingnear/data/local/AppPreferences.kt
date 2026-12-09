@@ -25,14 +25,14 @@ class AppPreferences(private val context: Context) : IAppPreferences {
         private val KEY_TARGET_LONGITUDE = doublePreferencesKey("target_longitude")
         private val KEY_RADIUS_METERS = floatPreferencesKey("radius_meters")
         private val KEY_TRACKING_ENABLED = booleanPreferencesKey("tracking_enabled")
-        
+
         private val KEY_TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
         private val KEY_TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
         private val KEY_NOTIFICATION_MESSAGE = stringPreferencesKey("notification_message")
-        
+
         private val KEY_LAST_NOTIFICATION_TIMESTAMP = longPreferencesKey("last_notification_timestamp")
         private val KEY_COOLDOWN_MINUTES = longPreferencesKey("cooldown_minutes")
-        
+
         const val DEFAULT_NOTIFICATION_MESSAGE = "Anh tới gần rồi 👀❤️"
         const val DEFAULT_RADIUS_METERS = 500f
         const val DEFAULT_COOLDOWN_MINUTES = 30L

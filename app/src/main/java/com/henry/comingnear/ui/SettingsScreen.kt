@@ -32,15 +32,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     appPreferences: AppPreferences,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    
+
     var token by remember { mutableStateOf("") }
     var chatId by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var cooldownMinutes by remember { mutableStateOf("") }
-    
+
     // Load initial values from AppPreferences
     LaunchedEffect(Unit) {
         token = appPreferences.telegramBotTokenFlow.first()
@@ -48,7 +48,7 @@ fun SettingsScreen(
         message = appPreferences.notificationMessageFlow.first()
         cooldownMinutes = appPreferences.cooldownMinutesFlow.first().toString()
     }
-    
+
     // States for Telegram Test operation
     var testResult by remember { mutableStateOf<Result<Unit>?>(null) }
     var testLoading by remember { mutableStateOf(false) }
@@ -64,10 +64,10 @@ fun SettingsScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
             )
-        }
+        },
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -77,40 +77,40 @@ fun SettingsScreen(
                     Brush.verticalGradient(
                         colors = listOf(
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                            MaterialTheme.colorScheme.surface
-                        )
-                    )
-                )
+                            MaterialTheme.colorScheme.surface,
+                        ),
+                    ),
+                ),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 // Info Card
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     ),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = "Hướng dẫn",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             text = "Nhập thông tin Bot Telegram để gửi tin nhắn thông báo khi bạn tới gần vị trí đích.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
@@ -125,9 +125,9 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Next
+                        imeAction = ImeAction.Next,
                     ),
-                    singleLine = true
+                    singleLine = true,
                 )
 
                 OutlinedTextField(
@@ -139,9 +139,9 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next
+                        imeAction = ImeAction.Next,
                     ),
-                    singleLine = true
+                    singleLine = true,
                 )
 
                 // Chat ID Input
@@ -154,9 +154,9 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Next
+                        imeAction = ImeAction.Next,
                     ),
-                    singleLine = true
+                    singleLine = true,
                 )
 
                 // Custom Message Input
@@ -169,10 +169,10 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Done
+                        imeAction = ImeAction.Done,
                     ),
                     minLines = 2,
-                    maxLines = 4
+                    maxLines = 4,
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -180,7 +180,7 @@ fun SettingsScreen(
                 // Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // Test Button
                     FilledTonalButton(
@@ -192,7 +192,7 @@ fun SettingsScreen(
                                 val res = api.sendMessage(
                                     botToken = token,
                                     chatId = chatId,
-                                    message = "$message (Gửi thử)"
+                                    message = "$message (Gửi thử)",
                                 )
                                 testResult = res
                                 testLoading = false
@@ -202,13 +202,13 @@ fun SettingsScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         if (testLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(24.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                         } else {
                             Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = null)
@@ -231,7 +231,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         Text("Lưu cài đặt", fontWeight = FontWeight.Bold)
                     }
@@ -244,25 +244,25 @@ fun SettingsScreen(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFFE8F5E9) // Light Green
+                                    containerColor = Color(0xFFE8F5E9), // Light Green
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
                                         contentDescription = "Thành công",
-                                        tint = Color(0xFF2E7D32)
+                                        tint = Color(0xFF2E7D32),
                                     )
                                     Text(
                                         text = "Gửi thử thành công! Hãy kiểm tra Telegram.",
                                         color = Color(0xFF1B5E20),
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp
+                                        fontSize = 14.sp,
                                     )
                                 }
                             }
@@ -271,35 +271,35 @@ fun SettingsScreen(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFFFFEBEE) // Light Red
+                                    containerColor = Color(0xFFFFEBEE), // Light Red
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.Top,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Text(
                                         text = "❌",
-                                        style = LocalTextStyle.current.copy(fontSize = 16.sp)
+                                        style = LocalTextStyle.current.copy(fontSize = 16.sp),
                                     )
                                     Column {
                                         Text(
                                             text = "Gửi thử thất bại",
                                             color = Color(0xFFC62828),
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp
+                                            fontSize = 14.sp,
                                         )
                                         Text(
                                             text = error.message ?: "Lỗi kết nối không xác định",
                                             color = Color(0xFFB71C1C),
-                                            fontSize = 12.sp
+                                            fontSize = 12.sp,
                                         )
                                     }
                                 }
                             }
-                        }
+                        },
                     )
                 }
             }

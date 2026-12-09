@@ -15,21 +15,21 @@ data class ComingNearExtendedColors(
     val success: Color,
     val onSuccess: Color,
     val successContainer: Color,
-    val onSuccessContainer: Color
+    val onSuccessContainer: Color,
 )
 
 private val LightExtendedColors = ComingNearExtendedColors(
     success = SuccessLight,
     onSuccess = OnSuccessLight,
     successContainer = SuccessContainerLight,
-    onSuccessContainer = OnSuccessContainerLight
+    onSuccessContainer = OnSuccessContainerLight,
 )
 
 private val DarkExtendedColors = ComingNearExtendedColors(
     success = SuccessDark,
     onSuccess = OnSuccessDark,
     successContainer = SuccessContainerDark,
-    onSuccessContainer = OnSuccessContainerDark
+    onSuccessContainer = OnSuccessContainerDark,
 )
 
 val LocalComingNearExtendedColors = staticCompositionLocalOf { LightExtendedColors }
@@ -68,7 +68,7 @@ private val ComingNearLightColorScheme = lightColorScheme(
     outlineVariant = LightOutlineVariant,
     inverseSurface = LightInverseSurface,
     inverseOnSurface = LightInverseOnSurface,
-    inversePrimary = LightInversePrimary
+    inversePrimary = LightInversePrimary,
 )
 
 private val ComingNearDarkColorScheme = darkColorScheme(
@@ -105,7 +105,7 @@ private val ComingNearDarkColorScheme = darkColorScheme(
     outlineVariant = DarkOutlineVariant,
     inverseSurface = DarkInverseSurface,
     inverseOnSurface = DarkInverseOnSurface,
-    inversePrimary = DarkInversePrimary
+    inversePrimary = DarkInversePrimary,
 )
 
 object ComingNearThemeDefaults {
@@ -117,7 +117,7 @@ object ComingNearThemeDefaults {
 @Composable
 fun ComingNearTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) ComingNearDarkColorScheme else ComingNearLightColorScheme
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
@@ -126,7 +126,7 @@ fun ComingNearTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ComingNearTypography,
-            content = content
+            content = content,
         )
     }
 }
