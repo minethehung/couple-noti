@@ -54,6 +54,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.google.android.gms.location.LocationServices
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.domain.model.TargetLocation
+import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
@@ -249,6 +250,7 @@ fun MapPickerScreen(
                                 appPreferences.saveTargetLocation(
                                     TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius),
                                 )
+                                ComingNearWidgetUpdater.refreshDistanceAndUpdate(context)
                                 onLocationSaved()
                             }
                         },

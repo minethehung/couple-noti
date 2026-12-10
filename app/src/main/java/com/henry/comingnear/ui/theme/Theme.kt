@@ -18,14 +18,14 @@ data class ComingNearExtendedColors(
     val onSuccessContainer: Color,
 )
 
-private val LightExtendedColors = ComingNearExtendedColors(
+internal val LightExtendedColors = ComingNearExtendedColors(
     success = SuccessLight,
     onSuccess = OnSuccessLight,
     successContainer = SuccessContainerLight,
     onSuccessContainer = OnSuccessContainerLight,
 )
 
-private val DarkExtendedColors = ComingNearExtendedColors(
+internal val DarkExtendedColors = ComingNearExtendedColors(
     success = SuccessDark,
     onSuccess = OnSuccessDark,
     successContainer = SuccessContainerDark,
@@ -34,7 +34,7 @@ private val DarkExtendedColors = ComingNearExtendedColors(
 
 val LocalComingNearExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
-private val ComingNearLightColorScheme = lightColorScheme(
+internal val ComingNearLightColorScheme = lightColorScheme(
     primary = LightPrimary,
     onPrimary = LightOnPrimary,
     primaryContainer = LightPrimaryContainer,
@@ -71,7 +71,7 @@ private val ComingNearLightColorScheme = lightColorScheme(
     inversePrimary = LightInversePrimary,
 )
 
-private val ComingNearDarkColorScheme = darkColorScheme(
+internal val ComingNearDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,

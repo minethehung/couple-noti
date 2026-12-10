@@ -28,6 +28,7 @@ import com.henry.comingnear.MainActivity
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.data.local.createAppPreferences
 import com.henry.comingnear.domain.GeofenceManager
+import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -148,6 +149,7 @@ class LocationTrackingService : Service() {
             try {
                 geofenceManager.removeGeofence()
                 appPreferences.setTrackingEnabled(false)
+                ComingNearWidgetUpdater.notifyStateChanged(applicationContext)
             } catch (e: Exception) {
                 Log.e(TAG, "Error stopping tracking from notification action", e)
             } finally {
