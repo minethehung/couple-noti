@@ -293,7 +293,7 @@
 
 /* Begin XCConfigurationList section */
 		FF0000010000000000000001 /* Build configuration list for PBXProject "ComingNear" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				550000010000000000000001 /* Debug */,
 				550000020000000000000002 /* Release */,
@@ -302,7 +302,7 @@
 			defaultConfigurationName = Release;
 		};
 		FF0000020000000000000002 /* Build configuration list for PBXNativeTarget "ComingNear" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				550000030000000000000003 /* Debug */,
 				550000040000000000000004 /* Release */,
