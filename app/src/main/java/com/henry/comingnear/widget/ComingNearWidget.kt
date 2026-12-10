@@ -1,33 +1,21 @@
 package com.henry.comingnear.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.doublePreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.ColorFilter
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.LocalSize
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionSendBroadcast
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -45,7 +33,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.henry.comingnear.MainActivity
 import com.henry.comingnear.R
-import com.henry.comingnear.data.local.createAppPreferences
 import com.henry.comingnear.ui.theme.ComingNearDarkColorScheme
 import com.henry.comingnear.ui.theme.ComingNearLightColorScheme
 import com.henry.comingnear.ui.theme.DarkOutline
@@ -64,62 +51,11 @@ import com.henry.comingnear.ui.theme.SuccessContainerDark
 import com.henry.comingnear.ui.theme.SuccessContainerLight
 import com.henry.comingnear.ui.theme.SuccessDark
 import com.henry.comingnear.ui.theme.SuccessLight
-import kotlinx.coroutines.flow.first
 
-class ComingNearWidget : GlanceAppWidget() {
-
-    companion object {
-        private val COMPACT_SIZE = DpSize(110.dp, 110.dp)
-        private val EXPANDED_SIZE = DpSize(250.dp, 110.dp)
-
-        val KEY_DISTANCE_METERS = doublePreferencesKey("widget_distance_meters")
-        val KEY_REFRESHED_FEEDBACK = booleanPreferencesKey("widget_refreshed_feedback")
-        val KEY_REVISION = intPreferencesKey("widget_revision")
-    }
-
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(COMPACT_SIZE, EXPANDED_SIZE),
-    )
-
-    private val widgetColorProviders = ColorProviders(
-        light = ComingNearLightColorScheme,
-        dark = ComingNearDarkColorScheme,
-    )
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appPreferences = createAppPreferences(context.applicationContext)
-        val initialTracking = appPreferences.trackingEnabledFlow.first()
-        val initialTarget = appPreferences.targetLocationFlow.first()
-
-        provideContent {
-            val trackingEnabled by appPreferences.trackingEnabledFlow.collectAsState(initial = initialTracking)
-            val targetLocation by appPreferences.targetLocationFlow.collectAsState(initial = initialTarget)
-            val prefs = currentState<Preferences>()
-
-            // Reading revision ensures Glance recomposes when external updates push a bump.
-            @Suppress("UNUSED_VARIABLE")
-            val revision = prefs[KEY_REVISION] ?: 0
-            val distanceMeters = prefs[KEY_DISTANCE_METERS]?.takeIf { it >= 0.0 }
-            val refreshedFeedback = prefs[KEY_REFRESHED_FEEDBACK] ?: false
-
-            val uiState = buildWidgetUiState(
-                trackingEnabled = trackingEnabled,
-                targetLocation = targetLocation,
-                distanceMeters = distanceMeters,
-                refreshedFeedback = refreshedFeedback,
-            )
-
-            GlanceTheme(colors = widgetColorProviders) {
-                val size = LocalSize.current
-                if (size.width >= 220.dp) {
-                    ExpandedWidgetContent(uiState)
-                } else {
-                    CompactWidgetContent(uiState)
-                }
-            }
-        }
-    }
-}
+private val ComingNearWidgetColorProviders = ColorProviders(
+    light = ComingNearLightColorScheme,
+    dark = ComingNearDarkColorScheme,
+)
 
 private object WidgetColors {
     val surfaceContainerLowest = ColorProvider(day = LightSurfaceContainerLowest, night = DarkSurfaceContainerLowest)
@@ -133,7 +69,45 @@ private object WidgetColors {
 }
 
 @Composable
-private fun ExpandedWidgetContent(state: WidgetUiState) {
+internal fun ComingNearWidgetContent(
+    context: Context,
+    state: WidgetUiState,
+    isExpanded: Boolean,
+) {
+    val openAppIntent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val toggleIntent = Intent(context, ComingNearWidgetReceiver::class.java).apply {
+        action = ComingNearWidgetReceiver.ACTION_TOGGLE_TRACKING
+    }
+    val refreshIntent = Intent(context, ComingNearWidgetReceiver::class.java).apply {
+        action = ComingNearWidgetReceiver.ACTION_REFRESH_DISTANCE
+    }
+
+    GlanceTheme(colors = ComingNearWidgetColorProviders) {
+        if (isExpanded) {
+            ExpandedWidgetContent(
+                state = state,
+                openAppIntent = openAppIntent,
+                toggleIntent = toggleIntent,
+                refreshIntent = refreshIntent,
+            )
+        } else {
+            CompactWidgetContent(
+                state = state,
+                toggleIntent = toggleIntent,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpandedWidgetContent(
+    state: WidgetUiState,
+    openAppIntent: Intent,
+    toggleIntent: Intent,
+    refreshIntent: Intent,
+) {
     val pillBg = if (state.isTracking) WidgetColors.successContainer else WidgetColors.surfaceContainerHigh
     val pillTextColor = if (state.isTracking) WidgetColors.onSuccessContainer else GlanceTheme.colors.onSurfaceVariant
     val dotColor = if (state.isTracking) WidgetColors.success else WidgetColors.neutralDot
@@ -212,7 +186,7 @@ private fun ExpandedWidgetContent(state: WidgetUiState) {
                 .fillMaxWidth()
                 .background(WidgetColors.surfaceContainerLow)
                 .cornerRadius(16.dp)
-                .clickable(actionStartActivity<MainActivity>())
+                .clickable(actionStartActivity(openAppIntent))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
@@ -267,7 +241,7 @@ private fun ExpandedWidgetContent(state: WidgetUiState) {
                     .defaultWeight()
                     .background(toggleBg)
                     .cornerRadius(14.dp)
-                    .clickable(actionRunCallback<ToggleTrackingAction>())
+                    .clickable(actionSendBroadcast(toggleIntent))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically,
@@ -295,7 +269,7 @@ private fun ExpandedWidgetContent(state: WidgetUiState) {
                 modifier = GlanceModifier
                     .background(WidgetColors.surfaceContainerHigh)
                     .cornerRadius(14.dp)
-                    .clickable(actionRunCallback<RefreshDistanceAction>())
+                    .clickable(actionSendBroadcast(refreshIntent))
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically,
@@ -321,7 +295,10 @@ private fun ExpandedWidgetContent(state: WidgetUiState) {
 }
 
 @Composable
-private fun CompactWidgetContent(state: WidgetUiState) {
+private fun CompactWidgetContent(
+    state: WidgetUiState,
+    toggleIntent: Intent,
+) {
     val dotColor = if (state.isTracking) WidgetColors.success else WidgetColors.neutralDot
     val pillBg = if (state.isTracking) WidgetColors.successContainer else WidgetColors.surfaceContainerHigh
     val pillFg = if (state.isTracking) WidgetColors.onSuccessContainer else GlanceTheme.colors.onSurfaceVariant
@@ -331,7 +308,7 @@ private fun CompactWidgetContent(state: WidgetUiState) {
             .fillMaxSize()
             .background(WidgetColors.surfaceContainerLowest)
             .cornerRadius(24.dp)
-            .clickable(actionRunCallback<ToggleTrackingAction>())
+            .clickable(actionSendBroadcast(toggleIntent))
             .padding(14.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
