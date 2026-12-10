@@ -39,6 +39,7 @@ import com.henry.comingnear.geofence.LocationTrackingService
 import com.henry.comingnear.ui.theme.ComingNearThemeDefaults
 import com.henry.comingnear.ui.theme.MonoMediumTextStyle
 import com.henry.comingnear.util.DistanceUtils
+import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -217,6 +218,11 @@ fun HomeScreen(
                                                         onSuccess = {
                                                             appPreferences.setTrackingEnabled(true)
                                                             LocationTrackingService.start(context, target.radiusMeters)
+                                                            ComingNearWidgetUpdater.notifyStateChanged(
+                                                                context = context,
+                                                                distanceMeters = currentDistanceMeters,
+                                                                updateDistance = currentDistanceMeters != null,
+                                                            )
                                                         },
                                                         onFailure = { error ->
                                                             errorMessage = "Lỗi đăng ký Geofence: ${error.message}"
@@ -234,6 +240,11 @@ fun HomeScreen(
                                                 onSuccess = {
                                                     appPreferences.setTrackingEnabled(false)
                                                     LocationTrackingService.stop(context)
+                                                    ComingNearWidgetUpdater.notifyStateChanged(
+                                                        context = context,
+                                                        distanceMeters = currentDistanceMeters,
+                                                        updateDistance = currentDistanceMeters != null,
+                                                    )
                                                 },
                                                 onFailure = { error ->
                                                     errorMessage = "Lỗi gỡ bỏ Geofence: ${error.message}"
