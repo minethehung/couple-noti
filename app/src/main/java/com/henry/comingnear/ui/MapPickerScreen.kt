@@ -1,10 +1,13 @@
 package com.henry.comingnear.ui
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +24,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -53,7 +57,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.gms.location.LocationServices
 import com.henry.comingnear.data.local.AppPreferences
+import com.henry.comingnear.domain.GeofenceManager
+import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
+import com.henry.comingnear.geofence.LocationTrackingService
 import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -69,6 +76,7 @@ import kotlin.math.pow
 @Composable
 fun MapPickerScreen(
     appPreferences: AppPreferences,
+    geofenceManager: GeofenceManager,
     onLocationSaved: () -> Unit,
     onBackClick: () -> Unit,
 ) {
@@ -78,8 +86,12 @@ fun MapPickerScreen(
     var initialCenter by remember { mutableStateOf<LatLng?>(null) }
     var selectedCenter by remember { mutableStateOf(defaultCenter) }
     var radiusInput by remember { mutableStateOf("500") }
+    var saveAsPreset by remember { mutableStateOf(false) }
+    var presetNameInput by remember { mutableStateOf("") }
     val parsedRadius = radiusInput.toFloatOrNull()
     val isRadiusValid = parsedRadius != null && parsedRadius > 0f
+    val isPresetNameValid = !saveAsPreset || presetNameInput.trim().isNotEmpty()
+    val canSave = isRadiusValid && isPresetNameValid
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var zoom by remember { mutableStateOf(15.0) }
     val mapView = remember { MapView(context) }
@@ -237,24 +249,63 @@ fun MapPickerScreen(
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
+                            imeAction = if (saveAsPreset) ImeAction.Next else ImeAction.Done,
                         ),
                         singleLine = true,
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { saveAsPreset = !saveAsPreset },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = saveAsPreset,
+                            onCheckedChange = { saveAsPreset = it },
+                        )
+                        Text(
+                            text = "Lưu thành preset để chọn nhanh lần sau",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    AnimatedVisibility(visible = saveAsPreset) {
+                        OutlinedTextField(
+                            value = presetNameInput,
+                            onValueChange = { input ->
+                                presetNameInput = input.take(LocationPreset.MAX_NAME_LENGTH)
+                            },
+                            label = { Text("Tên preset") },
+                            placeholder = { Text("VD: Nhà bạn gái, Công ty...") },
+                            isError = saveAsPreset && presetNameInput.trim().isEmpty() && presetNameInput.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            singleLine = true,
+                        )
+                    }
 
                     Button(
                         onClick = {
                             val validRadius = parsedRadius ?: return@Button
                             if (validRadius <= 0f) return@Button
+                            val target = TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius)
                             scope.launch {
-                                appPreferences.saveTargetLocation(
-                                    TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius),
-                                )
+                                appPreferences.saveTargetLocation(target)
+                                if (saveAsPreset) {
+                                    appPreferences.addLocationPreset(presetNameInput, target)
+                                }
+                                if (appPreferences.trackingEnabledFlow.first()) {
+                                    geofenceManager.registerGeofence(target).onSuccess {
+                                        LocationTrackingService.start(context, target.radiusMeters)
+                                    }
+                                }
                                 ComingNearWidgetUpdater.refreshDistanceAndUpdate(context)
                                 onLocationSaved()
                             }
                         },
-                        enabled = isRadiusValid,
+                        enabled = canSave,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) { Text("Choose this location", fontWeight = FontWeight.Bold) }

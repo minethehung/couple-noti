@@ -1,6 +1,7 @@
 package com.henry.comingnear.ui
 
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -34,6 +35,7 @@ import com.google.android.gms.location.LocationServices
 import com.henry.comingnear.R
 import com.henry.comingnear.data.local.AppPreferences
 import com.henry.comingnear.domain.GeofenceManager
+import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
 import com.henry.comingnear.geofence.LocationTrackingService
 import com.henry.comingnear.ui.theme.ComingNearThemeDefaults
@@ -41,6 +43,7 @@ import com.henry.comingnear.ui.theme.MonoMediumTextStyle
 import com.henry.comingnear.util.DistanceUtils
 import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val DISTANCE_LOG_TAG = "ComingNearDistance"
@@ -65,6 +68,7 @@ fun HomeScreen(
 
     val trackingEnabled by appPreferences.trackingEnabledFlow.collectAsState(initial = false)
     val targetLocation by appPreferences.targetLocationFlow.collectAsState(initial = null)
+    val locationPresets by appPreferences.locationPresetsFlow.collectAsState(initial = emptyList())
     val telegramBotToken by appPreferences.telegramBotTokenFlow.collectAsState(initial = "")
     val telegramChatId by appPreferences.telegramChatIdFlow.collectAsState(initial = "")
 
@@ -74,6 +78,24 @@ fun HomeScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var registrationLoading by remember { mutableStateOf(false) }
     var currentDistanceMeters by remember { mutableStateOf<Double?>(null) }
+    var showCreatePresetDialog by remember { mutableStateOf(false) }
+    var editingPreset by remember { mutableStateOf<LocationPreset?>(null) }
+    var deletingPreset by remember { mutableStateOf<LocationPreset?>(null) }
+
+    suspend fun syncTrackingAfterTargetChange(applied: TargetLocation) {
+        val isTracking = appPreferences.trackingEnabledFlow.first()
+        if (isTracking) {
+            geofenceManager.registerGeofence(applied).fold(
+                onSuccess = {
+                    LocationTrackingService.start(context, applied.radiusMeters)
+                },
+                onFailure = { error ->
+                    errorMessage = "Lỗi cập nhật Geofence: ${error.message}"
+                },
+            )
+        }
+        ComingNearWidgetUpdater.refreshDistanceAndUpdate(context)
+    }
 
     LaunchedEffect(targetLocation) {
         currentDistanceMeters = null
@@ -200,6 +222,44 @@ fun HomeScreen(
                         // Target Location Info Card
                         TargetLocationCard(targetLocation = targetLocation)
 
+                        // Saved Location & Distance Presets
+                        LocationPresetsCard(
+                            presets = locationPresets,
+                            activeTarget = targetLocation,
+                            isBusy = registrationLoading,
+                            onSaveCurrentClick = { showCreatePresetDialog = true },
+                            onApplyPreset = { preset ->
+                                val currentTarget = targetLocation
+                                if (currentTarget != null && preset.matches(currentTarget)) {
+                                    Toast.makeText(
+                                        context,
+                                        "Đang sử dụng preset \"${preset.name}\"",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    return@LocationPresetsCard
+                                }
+                                errorMessage = null
+                                registrationLoading = true
+                                coroutineScope.launch {
+                                    try {
+                                        val applied = appPreferences.applyLocationPreset(preset.id)
+                                        if (applied != null) {
+                                            syncTrackingAfterTargetChange(applied)
+                                            Toast.makeText(
+                                                context,
+                                                "Đã chuyển sang preset \"${preset.name}\"",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    } finally {
+                                        registrationLoading = false
+                                    }
+                                }
+                            },
+                            onEditPreset = { preset -> editingPreset = preset },
+                            onDeletePreset = { preset -> deletingPreset = preset },
+                        )
+
                         // Background Geofence Toggle Row
                         if (isLocationConfigured && isTelegramConfigured) {
                             BackgroundGeofenceToggleCard(
@@ -325,6 +385,75 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showCreatePresetDialog) {
+        val currentTarget = targetLocation
+        if (currentTarget != null) {
+            PresetEditorDialog(
+                title = "Lưu thành preset",
+                initialName = "",
+                initialRadiusMeters = currentTarget.radiusMeters,
+                latitude = currentTarget.latitude,
+                longitude = currentTarget.longitude,
+                confirmLabel = "Lưu preset",
+                onDismiss = { showCreatePresetDialog = false },
+                onConfirm = { name, radiusMeters ->
+                    showCreatePresetDialog = false
+                    coroutineScope.launch {
+                        val targetToSave = currentTarget.copy(radiusMeters = radiusMeters)
+                        appPreferences.addLocationPreset(name, targetToSave)
+                        if (radiusMeters != currentTarget.radiusMeters) {
+                            appPreferences.saveTargetLocation(targetToSave)
+                            syncTrackingAfterTargetChange(targetToSave)
+                        }
+                        Toast.makeText(context, "Đã lưu preset \"$name\"", Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        } else {
+            showCreatePresetDialog = false
+        }
+    }
+
+    editingPreset?.let { preset ->
+        PresetEditorDialog(
+            title = "Sửa preset",
+            initialName = preset.name,
+            initialRadiusMeters = preset.radiusMeters,
+            latitude = preset.latitude,
+            longitude = preset.longitude,
+            confirmLabel = "Cập nhật",
+            onDismiss = { editingPreset = null },
+            onConfirm = { name, radiusMeters ->
+                editingPreset = null
+                coroutineScope.launch {
+                    val wasActive = targetLocation?.let { preset.matches(it) } == true
+                    val updatedPreset = preset.copy(name = name, radiusMeters = radiusMeters)
+                    appPreferences.updateLocationPreset(updatedPreset)
+                    if (wasActive && radiusMeters != preset.radiusMeters) {
+                        val updatedTarget = updatedPreset.toTargetLocation()
+                        appPreferences.saveTargetLocation(updatedTarget)
+                        syncTrackingAfterTargetChange(updatedTarget)
+                    }
+                    Toast.makeText(context, "Đã cập nhật preset \"$name\"", Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+    }
+
+    deletingPreset?.let { preset ->
+        DeletePresetConfirmDialog(
+            preset = preset,
+            onDismiss = { deletingPreset = null },
+            onConfirm = {
+                deletingPreset = null
+                coroutineScope.launch {
+                    appPreferences.deleteLocationPreset(preset.id)
+                    Toast.makeText(context, "Đã xóa preset \"${preset.name}\"", Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
     }
 }
 

@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
                             Screen.MapPicker -> {
                                 MapPickerScreen(
                                     appPreferences = appPreferences,
+                                    geofenceManager = geofenceManager,
                                     onLocationSaved = {
                                         Toast.makeText(this@MainActivity, "Vị trí đã được lưu", Toast.LENGTH_SHORT).show()
                                         currentScreen = Screen.Home
