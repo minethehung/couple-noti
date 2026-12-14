@@ -77,11 +77,11 @@ internal fun ComingNearWidgetContent(
     val openAppIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
-    val toggleIntent = Intent(context, ComingNearWidgetReceiver::class.java).apply {
-        action = ComingNearWidgetReceiver.ACTION_TOGGLE_TRACKING
+    val toggleIntent = Intent(context, ComingNearWidgetActionReceiver::class.java).apply {
+        action = ComingNearWidgetActionReceiver.ACTION_TOGGLE_TRACKING
     }
-    val refreshIntent = Intent(context, ComingNearWidgetReceiver::class.java).apply {
-        action = ComingNearWidgetReceiver.ACTION_REFRESH_DISTANCE
+    val refreshIntent = Intent(context, ComingNearWidgetActionReceiver::class.java).apply {
+        action = ComingNearWidgetActionReceiver.ACTION_REFRESH_DISTANCE
     }
 
     GlanceTheme(colors = ComingNearWidgetColorProviders) {
@@ -116,8 +116,8 @@ private fun ExpandedWidgetContent(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(WidgetColors.surfaceContainerLowest)
-            .cornerRadius(24.dp)
-            .padding(14.dp),
+            .cornerRadius(22.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         // Header row
@@ -127,26 +127,26 @@ private fun ExpandedWidgetContent(
         ) {
             Box(
                 modifier = GlanceModifier
-                    .size(26.dp)
+                    .size(22.dp)
                     .background(WidgetColors.surfaceContainer)
-                    .cornerRadius(13.dp),
+                    .cornerRadius(11.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_widget_favorite),
                     contentDescription = null,
-                    modifier = GlanceModifier.size(14.dp),
+                    modifier = GlanceModifier.size(12.dp),
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                 )
             }
 
-            Spacer(modifier = GlanceModifier.width(8.dp))
+            Spacer(modifier = GlanceModifier.width(6.dp))
 
             Text(
                 text = "Coming Near",
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )
@@ -157,16 +157,16 @@ private fun ExpandedWidgetContent(
                 modifier = GlanceModifier
                     .background(pillBg)
                     .cornerRadius(99.dp)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
             ) {
                 Box(
                     modifier = GlanceModifier
-                        .size(7.dp)
+                        .size(6.dp)
                         .background(dotColor)
-                        .cornerRadius(4.dp),
+                        .cornerRadius(3.dp),
                 ) {}
-                Spacer(modifier = GlanceModifier.width(5.dp))
+                Spacer(modifier = GlanceModifier.width(4.dp))
                 Text(
                     text = state.statusPillText,
                     style = TextStyle(
@@ -178,16 +178,16 @@ private fun ExpandedWidgetContent(
             }
         }
 
-        Spacer(modifier = GlanceModifier.height(10.dp))
+        Spacer(modifier = GlanceModifier.height(6.dp))
 
         // Distance & target row (tap opens MainActivity)
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .background(WidgetColors.surfaceContainerLow)
-                .cornerRadius(16.dp)
+                .cornerRadius(14.dp)
                 .clickable(actionStartActivity(openAppIntent))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
             Column(modifier = GlanceModifier.defaultWeight()) {
@@ -195,7 +195,7 @@ private fun ExpandedWidgetContent(
                     text = state.distanceText,
                     style = TextStyle(
                         color = GlanceTheme.colors.primary,
-                        fontSize = 24.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                 )
@@ -203,7 +203,7 @@ private fun ExpandedWidgetContent(
                     text = state.subtitleText,
                     style = TextStyle(
                         color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                     ),
                     maxLines = 1,
                 )
@@ -211,21 +211,21 @@ private fun ExpandedWidgetContent(
 
             Box(
                 modifier = GlanceModifier
-                    .size(40.dp)
+                    .size(32.dp)
                     .background(WidgetColors.surfaceContainerLowest)
-                    .cornerRadius(20.dp),
+                    .cornerRadius(16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_widget_location_on),
                     contentDescription = null,
-                    modifier = GlanceModifier.size(20.dp),
+                    modifier = GlanceModifier.size(16.dp),
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                 )
             }
         }
 
-        Spacer(modifier = GlanceModifier.height(10.dp))
+        Spacer(modifier = GlanceModifier.height(6.dp))
 
         // Quick action buttons
         Row(
@@ -240,44 +240,44 @@ private fun ExpandedWidgetContent(
                 modifier = GlanceModifier
                     .defaultWeight()
                     .background(toggleBg)
-                    .cornerRadius(14.dp)
+                    .cornerRadius(12.dp)
                     .clickable(actionSendBroadcast(toggleIntent))
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically,
             ) {
                 Image(
                     provider = ImageProvider(toggleIcon),
                     contentDescription = null,
-                    modifier = GlanceModifier.size(16.dp),
+                    modifier = GlanceModifier.size(14.dp),
                     colorFilter = ColorFilter.tint(toggleFg),
                 )
-                Spacer(modifier = GlanceModifier.width(6.dp))
+                Spacer(modifier = GlanceModifier.width(5.dp))
                 Text(
                     text = state.toggleButtonText,
                     style = TextStyle(
                         color = toggleFg,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     ),
                 )
             }
 
-            Spacer(modifier = GlanceModifier.width(8.dp))
+            Spacer(modifier = GlanceModifier.width(6.dp))
 
             Row(
                 modifier = GlanceModifier
                     .background(WidgetColors.surfaceContainerHigh)
-                    .cornerRadius(14.dp)
+                    .cornerRadius(12.dp)
                     .clickable(actionSendBroadcast(refreshIntent))
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
                 verticalAlignment = Alignment.Vertical.CenterVertically,
             ) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_widget_refresh),
                     contentDescription = null,
-                    modifier = GlanceModifier.size(16.dp),
+                    modifier = GlanceModifier.size(14.dp),
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
                 )
                 Spacer(modifier = GlanceModifier.width(4.dp))
@@ -285,7 +285,7 @@ private fun ExpandedWidgetContent(
                     text = state.refreshButtonText,
                     style = TextStyle(
                         color = GlanceTheme.colors.onSurface,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     ),
                 )
@@ -309,7 +309,7 @@ private fun CompactWidgetContent(
             .background(WidgetColors.surfaceContainerLowest)
             .cornerRadius(24.dp)
             .clickable(actionSendBroadcast(toggleIntent))
-            .padding(14.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         Row(
@@ -318,9 +318,9 @@ private fun CompactWidgetContent(
         ) {
             Box(
                 modifier = GlanceModifier
-                    .size(28.dp)
+                    .size(26.dp)
                     .background(GlanceTheme.colors.primary)
-                    .cornerRadius(14.dp),
+                    .cornerRadius(13.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -335,7 +335,7 @@ private fun CompactWidgetContent(
 
             Box(
                 modifier = GlanceModifier
-                    .size(10.dp)
+                    .size(9.dp)
                     .background(dotColor)
                     .cornerRadius(5.dp),
             ) {}
@@ -347,7 +347,7 @@ private fun CompactWidgetContent(
             text = state.distanceText,
             style = TextStyle(
                 color = GlanceTheme.colors.primary,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
             ),
         )
@@ -355,7 +355,7 @@ private fun CompactWidgetContent(
             text = "Vị trí bạn gái",
             style = TextStyle(
                 color = GlanceTheme.colors.onSurfaceVariant,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
             ),
             maxLines = 1,
         )
@@ -366,7 +366,7 @@ private fun CompactWidgetContent(
             modifier = GlanceModifier
                 .background(pillBg)
                 .cornerRadius(99.dp)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 3.dp),
         ) {
             Text(
                 text = state.compactStatusText,

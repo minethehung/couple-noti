@@ -58,6 +58,11 @@
                 android:resource="@xml/coming_near_widget_info" />
         </receiver>
 
+        <!-- Non-exported receiver for widget button actions (toggle tracking / refresh distance) -->
+        <receiver
+            android:name=".widget.ComingNearWidgetActionReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

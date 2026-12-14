@@ -18,14 +18,14 @@ data class ComingNearExtendedColors(
     val onSuccessContainer: Color,
 )
 
-internal val LightExtendedColors = ComingNearExtendedColors(
+private val LightExtendedColors = ComingNearExtendedColors(
     success = SuccessLight,
     onSuccess = OnSuccessLight,
     successContainer = SuccessContainerLight,
     onSuccessContainer = OnSuccessContainerLight,
 )
 
-internal val DarkExtendedColors = ComingNearExtendedColors(
+private val DarkExtendedColors = ComingNearExtendedColors(
     success = SuccessDark,
     onSuccess = OnSuccessDark,
     successContainer = SuccessContainerDark,

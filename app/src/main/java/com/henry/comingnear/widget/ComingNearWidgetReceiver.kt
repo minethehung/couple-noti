@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -28,41 +29,41 @@ import com.henry.comingnear.util.DistanceUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
-class ComingNearWidgetReceiver : AppWidgetProvider() {
+private const val WIDGET_LOG_TAG = "ComingNearWidget"
 
-    companion object {
-        private const val TAG = "ComingNearWidget"
-        const val ACTION_TOGGLE_TRACKING = "com.henry.comingnear.widget.ACTION_TOGGLE_TRACKING"
-        const val ACTION_REFRESH_DISTANCE = "com.henry.comingnear.widget.ACTION_REFRESH_DISTANCE"
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ACTION_TOGGLE_TRACKING -> runAsync(context) {
-                ComingNearWidgetUpdater.handleToggleTracking(context.applicationContext)
-            }
-
-            ACTION_REFRESH_DISTANCE -> runAsync(context) {
-                ComingNearWidgetUpdater.handleRefreshDistance(context.applicationContext)
-            }
-
-            else -> super.onReceive(context, intent)
+internal fun BroadcastReceiver.runWidgetAsync(block: suspend () -> Unit) {
+    val pendingResult = goAsync()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    scope.launch {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(WIDGET_LOG_TAG, "Widget broadcast work failed", e)
+        } finally {
+            pendingResult.finish()
         }
     }
+}
+
+class ComingNearWidgetReceiver : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        runAsync(context) {
+        runWidgetAsync {
             ComingNearWidgetUpdater.refreshDistanceAndUpdate(context.applicationContext)
         }
     }
@@ -73,23 +74,27 @@ class ComingNearWidgetReceiver : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        runAsync(context) {
+        runWidgetAsync {
             ComingNearWidgetUpdater.notifyStateChanged(context.applicationContext)
         }
     }
+}
 
-    private fun runAsync(context: Context, block: suspend () -> Unit) {
-        val pendingResult = goAsync()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        scope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Widget action failed", e)
-            } finally {
-                pendingResult.finish()
+class ComingNearWidgetActionReceiver : BroadcastReceiver() {
+
+    companion object {
+        const val ACTION_TOGGLE_TRACKING = "com.henry.comingnear.widget.ACTION_TOGGLE_TRACKING"
+        const val ACTION_REFRESH_DISTANCE = "com.henry.comingnear.widget.ACTION_REFRESH_DISTANCE"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ACTION_TOGGLE_TRACKING -> runWidgetAsync {
+                ComingNearWidgetUpdater.handleToggleTracking(context.applicationContext)
+            }
+
+            ACTION_REFRESH_DISTANCE -> runWidgetAsync {
+                ComingNearWidgetUpdater.handleRefreshDistance(context.applicationContext)
             }
         }
     }
@@ -97,13 +102,9 @@ class ComingNearWidgetReceiver : AppWidgetProvider() {
 
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 object ComingNearWidgetUpdater {
-    private const val TAG = "ComingNearWidget"
     private val COMPACT_SIZE = DpSize(110.dp, 110.dp)
-    private val EXPANDED_SIZE = DpSize(250.dp, 110.dp)
+    private val EXPANDED_SIZE = DpSize(250.dp, 130.dp)
     private val glanceRemoteViews = GlanceRemoteViews()
-
-    @Volatile
-    private var cachedDistanceMeters: Double? = null
 
     suspend fun notifyStateChanged(
         context: Context,
@@ -112,8 +113,9 @@ object ComingNearWidgetUpdater {
         refreshedFeedback: Boolean = false,
     ) {
         val appContext = context.applicationContext
+        val appPreferences = createAppPreferences(appContext)
         if (updateDistance) {
-            cachedDistanceMeters = distanceMeters?.takeIf { it >= 0.0 }
+            appPreferences.saveLastKnownDistanceMeters(distanceMeters)
         }
 
         val appWidgetManager = AppWidgetManager.getInstance(appContext)
@@ -122,17 +124,18 @@ object ComingNearWidgetUpdater {
         )
         if (appWidgetIds.isEmpty()) return
 
-        val appPreferences = createAppPreferences(appContext)
         val trackingEnabled = appPreferences.trackingEnabledFlow.first()
         val target = appPreferences.targetLocationFlow.first()
-        if (target == null) {
-            cachedDistanceMeters = null
+        val persistedDistance = if (target != null) {
+            appPreferences.lastKnownDistanceMetersFlow.first()
+        } else {
+            null
         }
 
         val uiState = buildWidgetUiState(
             trackingEnabled = trackingEnabled,
             targetLocation = target,
-            distanceMeters = cachedDistanceMeters,
+            distanceMeters = persistedDistance,
             refreshedFeedback = refreshedFeedback,
         )
 
@@ -186,7 +189,7 @@ object ComingNearWidgetUpdater {
         val appContext = context.applicationContext
         val appPreferences = createAppPreferences(appContext)
         val target = appPreferences.targetLocationFlow.first()
-        val distanceMeters = if (target != null && hasForegroundLocationPermission(appContext)) {
+        val freshDistanceMeters = if (target != null && hasForegroundLocationPermission(appContext)) {
             val location = getLastLocationOrNull(appContext)
             location?.let {
                 DistanceUtils.calculateDistance(it.latitude, it.longitude, target.latitude, target.longitude)
@@ -195,13 +198,19 @@ object ComingNearWidgetUpdater {
             null
         }
 
+        // Preserve previously persisted distance when target is set and permission is granted
+        // if FusedLocationProvider temporarily returns a null cached location.
+        val shouldPersistNewDistance = target == null ||
+            !hasForegroundLocationPermission(appContext) ||
+            freshDistanceMeters != null
+
         notifyStateChanged(
             context = appContext,
-            distanceMeters = distanceMeters,
-            updateDistance = true,
+            distanceMeters = freshDistanceMeters,
+            updateDistance = shouldPersistNewDistance,
             refreshedFeedback = refreshedFeedback,
         )
-        return distanceMeters
+        return freshDistanceMeters
     }
 
     internal suspend fun handleToggleTracking(context: Context) {
@@ -211,17 +220,22 @@ object ComingNearWidgetUpdater {
         val currentlyTracking = appPreferences.trackingEnabledFlow.first()
 
         if (currentlyTracking) {
-            appPreferences.setTrackingEnabled(false)
+            val removed = geofenceManager.removeGeofence()
+            if (removed.isSuccess) {
+                appPreferences.setTrackingEnabled(false)
+                LocationTrackingService.stop(appContext)
+            } else {
+                Log.e(WIDGET_LOG_TAG, "Failed to remove geofence from widget", removed.exceptionOrNull())
+            }
             notifyStateChanged(appContext)
-            LocationTrackingService.stop(appContext)
-            geofenceManager.removeGeofence()
             return
         }
 
         val target = appPreferences.targetLocationFlow.first()
         val token = appPreferences.telegramBotTokenFlow.first()
         val chatId = appPreferences.telegramChatIdFlow.first()
-        val hasPermissions = hasForegroundLocationPermission(appContext) &&
+        // Play Services Geofencing requires ACCESS_FINE_LOCATION (coarse alone is rejected).
+        val hasPermissions = hasFineLocationPermission(appContext) &&
             hasBackgroundLocationPermission(appContext)
 
         if (target == null || token.isBlank() || chatId.isBlank() || !hasPermissions) {
@@ -240,7 +254,7 @@ object ComingNearWidgetUpdater {
             } catch (e: Exception) {
                 // Android 12+ may restrict starting FGS from background widget broadcast;
                 // GeofenceManager registration still remains active.
-                Log.w(TAG, "Unable to start LocationTrackingService from widget", e)
+                Log.w(WIDGET_LOG_TAG, "Unable to start LocationTrackingService from widget", e)
             }
         }
         refreshDistanceAndUpdate(appContext)
@@ -248,21 +262,27 @@ object ComingNearWidgetUpdater {
 
     internal suspend fun handleRefreshDistance(context: Context) {
         val appContext = context.applicationContext
-        refreshDistanceAndUpdate(appContext, refreshedFeedback = true)
-        delay(1_500L)
-        notifyStateChanged(appContext, refreshedFeedback = false)
+        try {
+            refreshDistanceAndUpdate(appContext, refreshedFeedback = true)
+            delay(1_500L)
+        } finally {
+            withContext(NonCancellable) {
+                notifyStateChanged(appContext, refreshedFeedback = false)
+            }
+        }
     }
 
+    internal fun hasFineLocationPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+
     internal fun hasForegroundLocationPermission(context: Context): Boolean {
-        val fine = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
-        return fine || coarse
+        return hasFineLocationPermission(context) || coarse
     }
 
     internal fun hasBackgroundLocationPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -282,11 +302,14 @@ object ComingNearWidgetUpdater {
                     if (continuation.isActive) continuation.resume(location)
                 }
                 .addOnFailureListener { e ->
-                    Log.w(TAG, "Failed to read lastLocation for widget", e)
+                    Log.w(WIDGET_LOG_TAG, "Failed to read lastLocation for widget", e)
+                    if (continuation.isActive) continuation.resume(null)
+                }
+                .addOnCanceledListener {
                     if (continuation.isActive) continuation.resume(null)
                 }
         } catch (e: SecurityException) {
-            Log.w(TAG, "Missing location permission for widget refresh", e)
+            Log.w(WIDGET_LOG_TAG, "Missing location permission for widget refresh", e)
             if (continuation.isActive) continuation.resume(null)
         }
     }

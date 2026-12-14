@@ -30,6 +30,7 @@ class AppPreferences(
 
         private val KEY_LAST_NOTIFICATION_TIMESTAMP = longPreferencesKey("last_notification_timestamp")
         private val KEY_COOLDOWN_MINUTES = longPreferencesKey("cooldown_minutes")
+        private val KEY_LAST_KNOWN_DISTANCE_METERS = doublePreferencesKey("last_known_distance_meters")
 
         const val DEFAULT_NOTIFICATION_MESSAGE = "Anh tới gần rồi 👀❤️"
         const val DEFAULT_RADIUS_METERS = 500f
@@ -55,8 +56,9 @@ class AppPreferences(
             preferences[KEY_TARGET_LATITUDE] = location.latitude
             preferences[KEY_TARGET_LONGITUDE] = location.longitude
             preferences[KEY_RADIUS_METERS] = location.radiusMeters
-            // A new target is a new notification context; do not carry over its cooldown.
+            // A new target is a new notification context; do not carry over its cooldown or stale distance.
             preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] = 0L
+            preferences.remove(KEY_LAST_KNOWN_DISTANCE_METERS)
         }
     }
 
@@ -65,6 +67,21 @@ class AppPreferences(
             preferences.remove(KEY_TARGET_LATITUDE)
             preferences.remove(KEY_TARGET_LONGITUDE)
             preferences.remove(KEY_RADIUS_METERS)
+            preferences.remove(KEY_LAST_KNOWN_DISTANCE_METERS)
+        }
+    }
+
+    val lastKnownDistanceMetersFlow: Flow<Double?> = dataStore.data.map { preferences ->
+        preferences[KEY_LAST_KNOWN_DISTANCE_METERS]?.takeIf { it >= 0.0 }
+    }
+
+    suspend fun saveLastKnownDistanceMeters(distanceMeters: Double?) {
+        dataStore.edit { preferences ->
+            if (distanceMeters != null && distanceMeters >= 0.0) {
+                preferences[KEY_LAST_KNOWN_DISTANCE_METERS] = distanceMeters
+            } else {
+                preferences.remove(KEY_LAST_KNOWN_DISTANCE_METERS)
+            }
         }
     }
 
