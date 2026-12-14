@@ -38,12 +38,12 @@ import com.henry.comingnear.domain.GeofenceManager
 import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
 import com.henry.comingnear.geofence.LocationTrackingService
+import com.henry.comingnear.geofence.syncTrackingAfterTargetChange
 import com.henry.comingnear.ui.theme.ComingNearThemeDefaults
 import com.henry.comingnear.ui.theme.MonoMediumTextStyle
 import com.henry.comingnear.util.DistanceUtils
 import com.henry.comingnear.widget.ComingNearWidgetUpdater
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val DISTANCE_LOG_TAG = "ComingNearDistance"
@@ -81,21 +81,6 @@ fun HomeScreen(
     var showCreatePresetDialog by remember { mutableStateOf(false) }
     var editingPreset by remember { mutableStateOf<LocationPreset?>(null) }
     var deletingPreset by remember { mutableStateOf<LocationPreset?>(null) }
-
-    suspend fun syncTrackingAfterTargetChange(applied: TargetLocation) {
-        val isTracking = appPreferences.trackingEnabledFlow.first()
-        if (isTracking) {
-            geofenceManager.registerGeofence(applied).fold(
-                onSuccess = {
-                    LocationTrackingService.start(context, applied.radiusMeters)
-                },
-                onFailure = { error ->
-                    errorMessage = "Lỗi cập nhật Geofence: ${error.message}"
-                },
-            )
-        }
-        ComingNearWidgetUpdater.refreshDistanceAndUpdate(context)
-    }
 
     LaunchedEffect(targetLocation) {
         currentDistanceMeters = null
@@ -244,12 +229,23 @@ fun HomeScreen(
                                     try {
                                         val applied = appPreferences.applyLocationPreset(preset.id)
                                         if (applied != null) {
-                                            syncTrackingAfterTargetChange(applied)
-                                            Toast.makeText(
-                                                context,
-                                                "Đã chuyển sang preset \"${preset.name}\"",
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
+                                            syncTrackingAfterTargetChange(
+                                                context = context,
+                                                appPreferences = appPreferences,
+                                                geofenceManager = geofenceManager,
+                                                target = applied,
+                                            ).fold(
+                                                onSuccess = {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Đã chuyển sang preset \"${preset.name}\"",
+                                                        Toast.LENGTH_SHORT,
+                                                    ).show()
+                                                },
+                                                onFailure = { error ->
+                                                    errorMessage = "Đã chuyển vị trí nhưng phải tắt theo dõi nền do lỗi Geofence: ${error.message}"
+                                                },
+                                            )
                                         }
                                     } finally {
                                         registrationLoading = false
@@ -400,14 +396,34 @@ fun HomeScreen(
                 onDismiss = { showCreatePresetDialog = false },
                 onConfirm = { name, radiusMeters ->
                     showCreatePresetDialog = false
+                    val radiusChanged = radiusMeters != currentTarget.radiusMeters
+                    if (radiusChanged) {
+                        errorMessage = null
+                        registrationLoading = true
+                    }
                     coroutineScope.launch {
-                        val targetToSave = currentTarget.copy(radiusMeters = radiusMeters)
-                        appPreferences.addLocationPreset(name, targetToSave)
-                        if (radiusMeters != currentTarget.radiusMeters) {
-                            appPreferences.saveTargetLocation(targetToSave)
-                            syncTrackingAfterTargetChange(targetToSave)
+                        try {
+                            val targetToSave = currentTarget.copy(radiusMeters = radiusMeters)
+                            appPreferences.addLocationPreset(name, targetToSave)
+                            if (radiusChanged) {
+                                appPreferences.saveTargetLocation(targetToSave)
+                                val syncResult = syncTrackingAfterTargetChange(
+                                    context = context,
+                                    appPreferences = appPreferences,
+                                    geofenceManager = geofenceManager,
+                                    target = targetToSave,
+                                )
+                                if (syncResult.isFailure) {
+                                    errorMessage = "Đã lưu preset nhưng phải tắt theo dõi nền do lỗi Geofence: ${syncResult.exceptionOrNull()?.message}"
+                                    return@launch
+                                }
+                            }
+                            Toast.makeText(context, "Đã lưu preset \"$name\"", Toast.LENGTH_SHORT).show()
+                        } finally {
+                            if (radiusChanged) {
+                                registrationLoading = false
+                            }
                         }
-                        Toast.makeText(context, "Đã lưu preset \"$name\"", Toast.LENGTH_SHORT).show()
                     }
                 },
             )
@@ -427,16 +443,36 @@ fun HomeScreen(
             onDismiss = { editingPreset = null },
             onConfirm = { name, radiusMeters ->
                 editingPreset = null
+                val shouldSyncActiveTarget =
+                    targetLocation?.let { preset.matches(it) } == true && radiusMeters != preset.radiusMeters
+                if (shouldSyncActiveTarget) {
+                    errorMessage = null
+                    registrationLoading = true
+                }
                 coroutineScope.launch {
-                    val wasActive = targetLocation?.let { preset.matches(it) } == true
-                    val updatedPreset = preset.copy(name = name, radiusMeters = radiusMeters)
-                    appPreferences.updateLocationPreset(updatedPreset)
-                    if (wasActive && radiusMeters != preset.radiusMeters) {
-                        val updatedTarget = updatedPreset.toTargetLocation()
-                        appPreferences.saveTargetLocation(updatedTarget)
-                        syncTrackingAfterTargetChange(updatedTarget)
+                    try {
+                        val updatedPreset = preset.copy(name = name, radiusMeters = radiusMeters)
+                        appPreferences.updateLocationPreset(updatedPreset)
+                        if (shouldSyncActiveTarget) {
+                            val updatedTarget = updatedPreset.toTargetLocation()
+                            appPreferences.saveTargetLocation(updatedTarget)
+                            val syncResult = syncTrackingAfterTargetChange(
+                                context = context,
+                                appPreferences = appPreferences,
+                                geofenceManager = geofenceManager,
+                                target = updatedTarget,
+                            )
+                            if (syncResult.isFailure) {
+                                errorMessage = "Đã cập nhật preset nhưng phải tắt theo dõi nền do lỗi Geofence: ${syncResult.exceptionOrNull()?.message}"
+                                return@launch
+                            }
+                        }
+                        Toast.makeText(context, "Đã cập nhật preset \"$name\"", Toast.LENGTH_SHORT).show()
+                    } finally {
+                        if (shouldSyncActiveTarget) {
+                            registrationLoading = false
+                        }
                     }
-                    Toast.makeText(context, "Đã cập nhật preset \"$name\"", Toast.LENGTH_SHORT).show()
                 }
             },
         )

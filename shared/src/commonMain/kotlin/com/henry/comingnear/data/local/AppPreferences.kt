@@ -12,6 +12,7 @@ import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
 import com.henry.comingnear.util.CooldownPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -78,9 +79,10 @@ class AppPreferences(
     }
 
     // Saved Location & Distance Presets
-    val locationPresetsFlow: Flow<List<LocationPreset>> = dataStore.data.map { preferences ->
-        decodePresets(preferences[KEY_LOCATION_PRESETS])
-    }
+    val locationPresetsFlow: Flow<List<LocationPreset>> = dataStore.data
+        .map { preferences -> preferences[KEY_LOCATION_PRESETS] }
+        .distinctUntilChanged()
+        .map(::decodePresets)
 
     suspend fun addLocationPreset(name: String, location: TargetLocation): LocationPreset {
         val cleanName = name.trim().take(LocationPreset.MAX_NAME_LENGTH)

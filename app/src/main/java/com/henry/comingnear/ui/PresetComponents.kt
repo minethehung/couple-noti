@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
+import java.util.Locale
 
 @Composable
 fun LocationPresetsCard(
@@ -228,7 +229,10 @@ private fun PresetListItem(
                     }
                 }
                 Text(
-                    text = "Bán kính ${preset.radiusMeters.toInt()} m · %.4f, %.4f".format(
+                    text = String.format(
+                        Locale.US,
+                        "Bán kính %d m · %.4f, %.4f",
+                        preset.radiusMeters.toInt(),
                         preset.latitude,
                         preset.longitude,
                     ),
@@ -280,8 +284,8 @@ fun PresetEditorDialog(
     onDismiss: () -> Unit,
     onConfirm: (name: String, radiusMeters: Float) -> Unit,
 ) {
-    var nameInput by remember { mutableStateOf(initialName) }
-    var radiusInput by remember { mutableStateOf(initialRadiusMeters.toInt().toString()) }
+    var nameInput by remember(initialName) { mutableStateOf(initialName) }
+    var radiusInput by remember(initialRadiusMeters) { mutableStateOf(initialRadiusMeters.toInt().toString()) }
 
     val cleanName = nameInput.trim()
     val parsedRadius = radiusInput.toFloatOrNull()
@@ -296,7 +300,7 @@ fun PresetEditorDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Tọa độ: %.6f, %.6f".format(latitude, longitude),
+                    text = String.format(Locale.US, "Tọa độ: %.6f, %.6f", latitude, longitude),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
