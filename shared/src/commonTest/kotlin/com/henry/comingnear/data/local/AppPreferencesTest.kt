@@ -109,4 +109,27 @@ class AppPreferencesTest {
         assertEquals(9, results.count { !it })
         assertEquals(now, prefs.lastNotificationTimestampFlow.first())
     }
+
+    @Test
+    fun lastKnownDistanceMeters_persistsAndResetsWhenTargetChangesOrClears() = runTest {
+        val prefs = AppPreferences(InMemoryPreferencesDataStore())
+        assertNull(prefs.lastKnownDistanceMetersFlow.first())
+
+        prefs.saveLastKnownDistanceMeters(345.6)
+        assertEquals(345.6, prefs.lastKnownDistanceMetersFlow.first())
+
+        // Negative values clear stored distance
+        prefs.saveLastKnownDistanceMeters(-1.0)
+        assertNull(prefs.lastKnownDistanceMetersFlow.first())
+
+        // Saving a new target clears stale distance from the previous target
+        prefs.saveLastKnownDistanceMeters(800.0)
+        prefs.saveTargetLocation(TargetLocation(10.7769, 106.7009, 200f))
+        assertNull(prefs.lastKnownDistanceMetersFlow.first())
+
+        // Clearing target also clears stored distance
+        prefs.saveLastKnownDistanceMeters(150.0)
+        prefs.clearTargetLocation()
+        assertNull(prefs.lastKnownDistanceMetersFlow.first())
+    }
 }
