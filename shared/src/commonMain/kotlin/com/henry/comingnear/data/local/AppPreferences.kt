@@ -8,10 +8,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
 import com.henry.comingnear.util.CooldownPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 class AppPreferences(
     private val dataStore: DataStore<Preferences>,
@@ -23,6 +27,7 @@ class AppPreferences(
         private val KEY_TARGET_LONGITUDE = doublePreferencesKey("target_longitude")
         private val KEY_RADIUS_METERS = floatPreferencesKey("radius_meters")
         private val KEY_TRACKING_ENABLED = booleanPreferencesKey("tracking_enabled")
+        private val KEY_LOCATION_PRESETS = stringPreferencesKey("location_presets")
 
         private val KEY_TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
         private val KEY_TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
@@ -30,6 +35,11 @@ class AppPreferences(
 
         private val KEY_LAST_NOTIFICATION_TIMESTAMP = longPreferencesKey("last_notification_timestamp")
         private val KEY_COOLDOWN_MINUTES = longPreferencesKey("cooldown_minutes")
+
+        private val presetJson = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
         const val DEFAULT_NOTIFICATION_MESSAGE = "Anh tới gần rồi 👀❤️"
         const val DEFAULT_RADIUS_METERS = 500f
@@ -66,6 +76,96 @@ class AppPreferences(
             preferences.remove(KEY_TARGET_LONGITUDE)
             preferences.remove(KEY_RADIUS_METERS)
         }
+    }
+
+    // Saved Location & Distance Presets
+    val locationPresetsFlow: Flow<List<LocationPreset>> = dataStore.data
+        .map { preferences -> preferences[KEY_LOCATION_PRESETS] }
+        .distinctUntilChanged()
+        .map(::decodePresets)
+
+    suspend fun addLocationPreset(name: String, location: TargetLocation): LocationPreset {
+        val cleanName = name.trim().take(LocationPreset.MAX_NAME_LENGTH)
+        require(cleanName.isNotEmpty()) { "Preset name must not be blank" }
+        require(location.radiusMeters > 0f) { "Preset radius must be > 0" }
+
+        lateinit var created: LocationPreset
+        dataStore.edit { preferences ->
+            val current = decodePresets(preferences[KEY_LOCATION_PRESETS])
+            val baseId = "preset_${nowProvider()}"
+            var uniqueId = baseId
+            var suffix = 1
+            while (current.any { it.id == uniqueId }) {
+                uniqueId = "${baseId}_$suffix"
+                suffix++
+            }
+            created = LocationPreset(
+                id = uniqueId,
+                name = cleanName,
+                latitude = location.latitude,
+                longitude = location.longitude,
+                radiusMeters = location.radiusMeters,
+            )
+            preferences[KEY_LOCATION_PRESETS] = presetJson.encodeToString(listOf(created) + current)
+        }
+        return created
+    }
+
+    suspend fun updateLocationPreset(preset: LocationPreset): Boolean {
+        val cleanName = preset.name.trim().take(LocationPreset.MAX_NAME_LENGTH)
+        require(cleanName.isNotEmpty()) { "Preset name must not be blank" }
+        require(preset.radiusMeters > 0f) { "Preset radius must be > 0" }
+
+        var updated = false
+        dataStore.edit { preferences ->
+            updated = false
+            val current = decodePresets(preferences[KEY_LOCATION_PRESETS])
+            val next = current.map { existing ->
+                if (existing.id == preset.id) {
+                    updated = true
+                    preset.copy(name = cleanName)
+                } else {
+                    existing
+                }
+            }
+            if (updated) {
+                preferences[KEY_LOCATION_PRESETS] = presetJson.encodeToString(next)
+            }
+        }
+        return updated
+    }
+
+    suspend fun deleteLocationPreset(presetId: String) {
+        dataStore.edit { preferences ->
+            val current = decodePresets(preferences[KEY_LOCATION_PRESETS])
+            val next = current.filterNot { it.id == presetId }
+            preferences[KEY_LOCATION_PRESETS] = presetJson.encodeToString(next)
+        }
+    }
+
+    suspend fun applyLocationPreset(presetId: String): TargetLocation? {
+        var appliedTarget: TargetLocation? = null
+        dataStore.edit { preferences ->
+            appliedTarget = null
+            val preset = decodePresets(preferences[KEY_LOCATION_PRESETS]).firstOrNull { it.id == presetId }
+            if (preset != null) {
+                val target = preset.toTargetLocation()
+                preferences[KEY_TARGET_LATITUDE] = target.latitude
+                preferences[KEY_TARGET_LONGITUDE] = target.longitude
+                preferences[KEY_RADIUS_METERS] = target.radiusMeters
+                // Applying a preset starts a fresh notification context.
+                preferences[KEY_LAST_NOTIFICATION_TIMESTAMP] = 0L
+                appliedTarget = target
+            }
+        }
+        return appliedTarget
+    }
+
+    private fun decodePresets(rawJson: String?): List<LocationPreset> {
+        if (rawJson.isNullOrBlank()) return emptyList()
+        return runCatching {
+            presetJson.decodeFromString<List<LocationPreset>>(rawJson)
+        }.getOrElse { emptyList() }
     }
 
     // Tracking State

@@ -1,10 +1,13 @@
 package com.henry.comingnear.ui
 
 import android.annotation.SuppressLint
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,8 +15,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
@@ -21,6 +27,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -43,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,8 +61,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.gms.location.LocationServices
 import com.henry.comingnear.data.local.AppPreferences
+import com.henry.comingnear.domain.GeofenceManager
+import com.henry.comingnear.domain.model.LocationPreset
 import com.henry.comingnear.domain.model.TargetLocation
-import com.henry.comingnear.widget.ComingNearWidgetUpdater
+import com.henry.comingnear.geofence.syncTrackingAfterTargetChange
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
@@ -69,6 +79,7 @@ import kotlin.math.pow
 @Composable
 fun MapPickerScreen(
     appPreferences: AppPreferences,
+    geofenceManager: GeofenceManager,
     onLocationSaved: () -> Unit,
     onBackClick: () -> Unit,
 ) {
@@ -78,8 +89,13 @@ fun MapPickerScreen(
     var initialCenter by remember { mutableStateOf<LatLng?>(null) }
     var selectedCenter by remember { mutableStateOf(defaultCenter) }
     var radiusInput by remember { mutableStateOf("500") }
+    var saveAsPreset by remember { mutableStateOf(false) }
+    var presetNameInput by remember { mutableStateOf("") }
+    var isSaving by remember { mutableStateOf(false) }
     val parsedRadius = radiusInput.toFloatOrNull()
     val isRadiusValid = parsedRadius != null && parsedRadius > 0f
+    val isPresetNameValid = !saveAsPreset || presetNameInput.trim().isNotEmpty()
+    val canSave = isRadiusValid && isPresetNameValid && !isSaving
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var zoom by remember { mutableStateOf(15.0) }
     val mapView = remember { MapView(context) }
@@ -211,7 +227,9 @@ fun MapPickerScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text("Latitude: %.6f".format(selectedCenter.latitude), fontWeight = FontWeight.Bold)
@@ -222,6 +240,7 @@ fun MapPickerScreen(
                         onValueChange = { input ->
                             radiusInput = input.filter(Char::isDigit).take(6)
                         },
+                        enabled = !isSaving,
                         label = { Text("Bán kính thông báo (mét)") },
                         placeholder = { Text("Ví dụ: 200") },
                         suffix = { Text("m") },
@@ -237,24 +256,89 @@ fun MapPickerScreen(
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
+                            imeAction = if (saveAsPreset) ImeAction.Next else ImeAction.Done,
                         ),
                         singleLine = true,
                     )
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = saveAsPreset,
+                                enabled = !isSaving,
+                                role = Role.Checkbox,
+                                onValueChange = { saveAsPreset = it },
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(
+                            checked = saveAsPreset,
+                            onCheckedChange = null,
+                            enabled = !isSaving,
+                        )
+                        Text(
+                            text = "Lưu thành preset để chọn nhanh lần sau",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    AnimatedVisibility(visible = saveAsPreset) {
+                        OutlinedTextField(
+                            value = presetNameInput,
+                            onValueChange = { input ->
+                                presetNameInput = input.take(LocationPreset.MAX_NAME_LENGTH)
+                            },
+                            enabled = !isSaving,
+                            label = { Text("Tên preset") },
+                            placeholder = { Text("VD: Nhà bạn gái, Công ty...") },
+                            isError = saveAsPreset && presetNameInput.trim().isEmpty() && presetNameInput.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            singleLine = true,
+                        )
+                    }
+
                     Button(
                         onClick = {
+                            if (isSaving) return@Button
                             val validRadius = parsedRadius ?: return@Button
                             if (validRadius <= 0f) return@Button
+                            val target = TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius)
+                            isSaving = true
                             scope.launch {
-                                appPreferences.saveTargetLocation(
-                                    TargetLocation(selectedCenter.latitude, selectedCenter.longitude, validRadius),
-                                )
-                                ComingNearWidgetUpdater.refreshDistanceAndUpdate(context)
-                                onLocationSaved()
+                                try {
+                                    appPreferences.saveTargetLocation(target)
+                                    if (saveAsPreset) {
+                                        appPreferences.addLocationPreset(presetNameInput, target)
+                                    }
+                                    syncTrackingAfterTargetChange(
+                                        context = context,
+                                        appPreferences = appPreferences,
+                                        geofenceManager = geofenceManager,
+                                        target = target,
+                                    ).fold(
+                                        onSuccess = {
+                                            onLocationSaved()
+                                        },
+                                        onFailure = { error ->
+                                            Toast.makeText(
+                                                context,
+                                                "Đã lưu vị trí nhưng tắt theo dõi nền do lỗi Geofence: ${error.message}",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                            onBackClick()
+                                        },
+                                    )
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         },
-                        enabled = isRadiusValid,
+                        enabled = canSave,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) { Text("Choose this location", fontWeight = FontWeight.Bold) }
