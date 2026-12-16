@@ -52,8 +52,49 @@ jobs:
       - name: Assemble Shared XCFramework
         run: ./gradlew :shared:assembleSharedXCFramework --no-daemon
 
+      - name: Build iOS App (Simulator)
+        run: |
+          xcodebuild \
+            -project iosApp/ComingNear.xcodeproj \
+            -scheme ComingNear \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            -derivedDataPath iosApp/build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p iosApp/dist
+          ditto -c -k --keepParent \
+            iosApp/build-sim/Build/Products/Debug-iphonesimulator/ComingNear.app \
+            iosApp/dist/ComingNear-simulator.app.zip
+
+      - name: Build iOS App (Unsigned IPA)
+        run: |
+          xcodebuild \
+            -project iosApp/ComingNear.xcodeproj \
+            -scheme ComingNear \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath iosApp/build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p iosApp/dist/Payload
+          cp -R iosApp/build-device/Build/Products/Release-iphoneos/ComingNear.app iosApp/dist/Payload/
+          (cd iosApp/dist && zip -qry ComingNear-unsigned.ipa Payload)
+
       - name: Upload Shared XCFramework
         uses: actions/upload-artifact@v7
         with:
           name: shared-xcframework
           path: shared/build/XCFrameworks
+
+      - name: Upload iOS Simulator App
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-app
+          path: iosApp/dist/ComingNear-simulator.app.zip
+
+      - name: Upload iOS Unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-unsigned-ipa
+          path: iosApp/dist/ComingNear-unsigned.ipa
